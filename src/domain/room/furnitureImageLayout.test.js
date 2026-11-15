@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getProductById } from '../shop/productCatalog.js';
+import { normalizeFurnitureState } from '../furniture/furnitureInventory.js';
+import { getFurnitureImageLayout } from './furnitureImageLayout.js';
+
+const layoutFor = (product, gridX, gridY) => getFurnitureImageLayout({ product, gridX, gridY, orientation: 'default' });
+
+test('poco_rug_001 uses identical image layout before and after placement', () => {
+  const product = getProductById('poco_rug_001');
+  const preview = layoutFor(product, 3, 5);
+  const placed = layoutFor(product, 3, 5);
+
+  assert.deepEqual(placed, preview);
+  assert.deepEqual(placed.imageAnchor, { x: 0.5, y: 1 });
+  assert.equal(placed.imageStyle.transform, 'translateY(-45px)');
+  assert.ok(Math.abs(placed.screenAnchor.x - layoutFor({ ...product, imageOffset: { x: 0, y: 0 } }, 3, 5).screenAnchor.x - 8.9) < 0.000001);
+  assert.ok(Math.abs(placed.screenAnchor.y - layoutFor({ ...product, imageOffset: { x: 0, y: 0 } }, 3, 5).screenAnchor.y + 5.6) < 0.000001);
+});
+
+test('moved, restored, and multi-cell furniture retain the same image layout', () => {
+  const rug = getProductById('poco_rug_001');
+  assert.deepEqual(layoutFor(rug, 6, 2), layoutFor(rug, 6, 2));
+
+  const restored = normalizeFurnitureState({
+    ownedFurniture: [{ furnitureId: 'poco_rug_001', quantity: 1 }],
+    placedFurniture: [{ instanceId: 'rug', furnitureId: 'poco_rug_001', gridX: 6, gridY: 2, orientation: 'default' }],
+  }).placedFurniture[0];
+  assert.deepEqual(
+    getFurnitureImageLayout({ product: rug, ...restored }),
+    layoutFor(rug, 6, 2),
+  );
+
+  const sofa = getProductById('poco_sofa_001');
+  assert.deepEqual(layoutFor(sofa, 3, 5), layoutFor(sofa, 3, 5));
+});

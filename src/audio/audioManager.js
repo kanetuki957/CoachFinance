@@ -1,6 +1,6 @@
 import { BGM_SOUNDS, SE_SOUNDS } from './soundConfig';
 
-let seVolume = 0.6;
+let seVolume = 0.3;
 let bgmVolume = 0.2;
 let bgm;
 let transitionId = 0;

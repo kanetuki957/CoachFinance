@@ -38,7 +38,7 @@ import { getFurnitureOrientations, getFurniturePlacementDiagnostics, getGridFoot
 import { getPlacementAnchor, getPlacementType } from './domain/room/placementZones';
 import { getFootprintMarkerPolygons, getFurnitureScreenAnchor, gridToScreen, screenToGrid } from './domain/room/roomGrid';
 import { getDepthOrder } from './domain/room/depthOrder';
-import { resolveFurnitureSize } from './domain/room/furnitureSizing';
+import { getFurnitureImageLayout } from './domain/room/furnitureImageLayout';
 import companionRoom from './assets/rooms/companion-room.png';
 import companionCharacter from './assets/characters/ChatGPT Image 2026年8月15日 10_43_54 (1).png';
 
@@ -55,7 +55,6 @@ const STATUS_LABELS = { knowledge: '知力', wealth: '運', strength: '体力' }
 // Adjust this single value to change the apparent height above the floor.
 
 
-const FURNITURE_FLOAT_OFFSET = 45;  //家具画像の浮く高さ調整
 // These percentage values preserve the existing character position and make
 // its floor contact available to the shared depth-order calculation.
 const COMPANION_POSITION = { left: 47, bottom: 19, width: 10 };
@@ -141,12 +140,10 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
     <img src={companionRoom} alt="キャラクターの部屋" className="absolute inset-0 h-full w-full object-cover" />
       <RoomFurniture items={placement?.instanceId ? placedFurniture.filter((item) => item.instanceId !== placement.instanceId) : placedFurniture} onEdit={onEditFurniture} disabled={Boolean(placement)} />
     {placement && (() => {
-      const footprint = getGridFootprint(placement.product, placement.orientation);
-      const displaySize = resolveFurnitureSize(placement.product);
+      const layout = getFurnitureImageLayout({ product: placement.product, gridX: placement.gridX, gridY: placement.gridY, orientation: placement.orientation, imageOffset: previewImageOffset });
+      const { footprint, screenAnchor } = layout;
       const placementAnchor = getPlacementAnchor(placement.product);
       const logicalAnchor = getFurnitureScreenAnchor({ product: placement.product, gridX: placement.gridX, gridY: placement.gridY, gridWidth: footprint.gridWidth, gridHeight: footprint.gridHeight, placementAnchor });
-      const screenAnchor = getFurnitureScreenAnchor({ product: placement.product, gridX: placement.gridX, gridY: placement.gridY, gridWidth: footprint.gridWidth, gridHeight: footprint.gridHeight, placementAnchor, imageOffset: previewImageOffset });
-      const imageAnchor = placement.product.imageAnchor ?? { x: 0.5, y: 1 };
       const available = isFurniturePlacementAvailable(placedFurniture, placement.product.id, placement.gridX, placement.gridY, placement.orientation, placement.instanceId) && isFurniturePlacementInAllowedZone(placement.product.id, placement.gridX, placement.gridY, placement.orientation);
       const footprintMarkers = getPlacementType(placement.product) === 'floor'
         ? getFootprintMarkerPolygons({ gridX: placement.gridX, gridY: placement.gridY, gridWidth: footprint.gridWidth, gridHeight: footprint.gridHeight, columns: ROOM_GRID.columns, rows: ROOM_GRID.rows })
@@ -161,7 +158,6 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
         x: screenAnchor.x - footprintCenter.x,
         y: screenAnchor.y - footprintCenter.y,
       };
-        const shouldFloat = getPlacementType(placement.product) === 'floor';
       return <>
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ zIndex: 2500 }}>
           {footprintMarkers.map((points, index) => <polygon key={index} points={points} fill={available ? 'rgba(125,211,252,.32)' : 'rgba(251,113,133,.40)'} stroke={available ? 'rgba(186,230,253,.60)' : 'rgba(251,113,133,.85)'} strokeWidth="0.35" />)}
@@ -172,8 +168,8 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
             <circle cx={screenAnchor.x} cy={screenAnchor.y} r="0.75" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.2" />
           </>}
         </svg>
-        <div onPointerDown={startPreviewDrag} onPointerMove={movePreview} onPointerUp={endPreviewDrag} onPointerCancel={endPreviewDrag} className="absolute touch-none" style={{ left: `${screenAnchor.x}%`, top: `${screenAnchor.y}%`, width: `${(displaySize.width / 320) * 100}%`, height: `${(displaySize.height / 320) * 100}%`, transform: `translate(-${imageAnchor.x * 100}%, -${imageAnchor.y * 100}%)`, zIndex: 3000 }}>
-        <div className="h-full w-full transition-transform duration-150 ease-out" style={{ transform: shouldFloat ? `translateY(-${FURNITURE_FLOAT_OFFSET}px)` : undefined }}>
+        <div onPointerDown={startPreviewDrag} onPointerMove={movePreview} onPointerUp={endPreviewDrag} onPointerCancel={endPreviewDrag} className="absolute touch-none" style={{ ...layout.containerStyle, zIndex: 3000 }}>
+        <div className="h-full w-full transition-transform duration-150 ease-out" style={layout.imageStyle}>
           {isProductImagePath(footprint.image) && <img src={footprint.image} alt="" className="h-full w-full object-contain opacity-80" />}
         </div>
     </div>

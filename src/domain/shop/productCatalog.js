@@ -79,18 +79,22 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.4, y: -1.6 },
   }),
   poco('poco_storage_002', 'スリム ウッドシェルフ', 'storage', 600, '📚', '小さなスペースにも置きやすい、軽やかな木製シェルフ。', ['popular'], {
     size: 's',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 1 },    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 3, depth: 1 },    // 配置時に占めるグリッド数（横幅・奥行き）
      footprintOffset: {
       x: -2, // 左へ
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.2, y: -1.4 },
   }),
   poco('poco_storage_003', 'まるいバスケット', 'storage', 180, '🧺', 'ブランケットや小物を気軽にしまえる、毎日のかご。', ['recommended'], {
     size: 's',
@@ -102,45 +106,53 @@ export const PRODUCT_CATALOG = [
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
-    placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    //placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.5, y: -1.6 },
   }),
 
   // ここからソファの追加商品
   poco('poco_sofa_001', 'くもり空 ソファ', 'sofa', 850, '🛋️', 'どんな部屋にも馴染む、ゆったり2人掛けソファ。', ['popular'], {
-    size: 'M',
+    size: 'L',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 4},    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 3, depth: 2},    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 13, // 左へ
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 4.3, y: -2.8 },
   }),
   poco('poco_sofa_002', 'ひとり時間チェア', 'sofa', 520, '💺', '読書にも休憩にもぴったりな、丸みのあるチェア。', ['new'], {
     size: 'L',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 4 },    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 3, depth: 2 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 13, // 左へ
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 4.3, y: -2.8 },
   }),
   poco('poco_sofa_003', 'ふかふかオットマン', 'sofa', 260, '🟫', 'ソファの相棒にも、来客用の椅子にもなる一台。', ['recommended'], {
     size: 'L',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 4 },    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 3, depth: 2 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 13, // 左へ
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 4.3, y: -2.8 },
   }),
 
   // ここからテーブル・チェアの追加商品
@@ -156,6 +168,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.3, y: -1.5 },
   }),
   poco('poco_chair_002', 'ナチュラル ダイニングチェア', 'table-chair', 480, '🪑', '食事も作業も心地よく。明るい木目のコンパクトチェア。', ['popular'], {
     size: '',
@@ -168,6 +182,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.3, y: -1.5 },
   }),
   poco('poco_chair_003', 'ナチュラル ダイニングチェア', 'table-chair', 480, '🪑', '食事も作業も心地よく。明るい木目のコンパクトチェア。', ['popular'], {
     size: 'S',
@@ -180,6 +196,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.3, y: -1.5 },
   }),
 
   //テーブル
@@ -187,61 +205,71 @@ export const PRODUCT_CATALOG = [
     size: 'M',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 1, depth: 2 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 8, // 左右
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 4.4, y: -2.8 },
   }),
    poco('poco_table_002', 'ナチュラル ダイニングテーブル', 'table-chair', 780, '🪵', '食事も作業も心地よく。明るい木目のコンパクトテーブル。', ['popular'], {
     size: 'M',
     scale: 1,
     aspectRatio: 125 / 72,
-   footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
+   footprint: { width: 2, depth: 2 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 8, // 左右
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 4.5, y: -2.8 },
   }),
    poco('poco_table_003', 'ナチュラル ダイニングテーブル', 'table-chair', 780, '🪵', '食事も作業も心地よく。明るい木目のコンパクトテーブル。', ['popular'], {
     size: 'M',
     scale: 1,
     aspectRatio: 125 / 72,
-   footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
+   footprint: { width: 1, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 8, // 左右
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.8, y: -4.3 },
   }),
  poco('poco_table_004', 'ナチュラル ダイニングテーブル', 'table-chair', 780, '🪵', '食事も作業も心地よく。明るい木目のコンパクトテーブル。', ['popular'], {
     size: 'M',
     scale: 1,
     aspectRatio: 125 / 72,
-   footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
+   footprint: { width: 2, depth: 2 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 8, // 左右
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 4.4, y: -2.9 },
   }),
    poco('poco_table_005', 'ナチュラル ダイニングテーブル', 'table-chair', 780, '🪵', '食事も作業も心地よく。明るい木目のコンパクトテーブル。', ['popular'], {
     size: 'M',
     scale: 1,
     aspectRatio: 125 / 72,
-   footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
+   footprint: { width: 2, depth: 2 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 8, // 左右
       y: -1,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 4.5, y: -2.7 },
   }),
 
   // ここから観葉植物の追加商品
@@ -256,6 +284,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.2, y: -1.2 },
   }),
   poco('poco_decor_002', '陶器のフラワーベース', 'decor', 160, '🏺', '季節の花も枝ものも似合う、素朴な白い花器。', ['new'], {
     size: 'S',
@@ -268,6 +298,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.2, y: -1.2 },
   }),
   poco('poco_decor_003', 'アートブック スタック', 'decor', 140, '📖', '棚やテーブルの上を少し楽しくする、色の重なり。', ['recommended'], {
     size: 'S',
@@ -280,6 +312,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.2, y: -1.2 },
   }),
 
   // ここから照明の追加商品
@@ -292,10 +326,10 @@ export const PRODUCT_CATALOG = [
       x: 5, // 左右
       y: 5,  // 上下
     },
-    imageAnchor: { x: 0.5, y: 1 },
-    imageOffset: { x: 2.3, y: -1.3 },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.3, y: -1.3 },
   }),
   poco('poco_lighting_002', 'ミニテーブルライト', 'lighting', 220, '🔆', 'ベッドサイドにもデスクにも合う、小さな明かり。', ['new'], {
     size: 'M',
@@ -306,10 +340,10 @@ export const PRODUCT_CATALOG = [
       x: 5, // 左右
       y: 5,  // 上下
     },
-     imageAnchor: { x: 0.5, y: 1 },
-    imageOffset: { x: 2.3, y: -1.3 },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.3, y: -1.3 },
   }),
   poco('poco_lighting_003', 'ペンダントライト', 'lighting', 380, '💡', '食卓やリビングに、やさしい光を届けるペンダントライト。', ['recommended'], {
     size: 'M',
@@ -320,10 +354,10 @@ export const PRODUCT_CATALOG = [
       x: 5, // 左右
       y: 5,  // 上下
     },
-     imageAnchor: { x: 0.5, y: 1 },
-    imageOffset: { x: 2.3, y: -1.3 },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.3, y: -1.3 },
   }),
   poco('poco_Slighting_001', 'やわらかフロアランプ', 'lighting', 460, '💡', '夜の時間をあたためる、布シェードのフロアランプ。', ['popular'], {
     size: 'XS',
@@ -336,6 +370,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.2, y: -1.5 },
   }),
   poco('poco_Slighting_002', 'ミニテーブルライト', 'lighting', 220, '🔆', 'ベッドサイドにもデスクにも合う、小さな明かり。', ['new'], {
     size: 'XS',
@@ -348,6 +384,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.2, y: -1.5 },
   }),
   poco('poco_Slighting_003', 'ペンダントライト', 'lighting', 380, '💡', '食卓やリビングに、やさしい光を届けるペンダントライト。', ['recommended'], {
     size: 'XS',
@@ -360,6 +398,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 2.2, y: -1.5 },
   }),
 
   // ここからラグの追加商品
@@ -374,6 +414,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 8.9, y: -5.6 },
   }),
   poco('poco_rug_002', 'チェックコットンラグ', 'rug', 420, '🧶', '足元をやわらかく彩る、洗えるコットンラグ。', ['popular'], {
     size: 'M',
@@ -386,6 +428,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 8.9, y: -5.6 },
   }),
   poco('poco_rug_003', 'チェックコットンラグ', 'rug', 420, '🧶', '足元をやわらかく彩る、洗えるコットンラグ。', ['popular'], {
     size: 'M',
@@ -398,6 +442,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 8.9, y: -5.6 },
   }),
   poco('poco_rug_004', 'チェックコットンラグ', 'rug', 420, '🧶', '足元をやわらかく彩る、洗えるコットンラグ。', ['popular'], {
     size: 'S',
@@ -410,6 +456,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.7, y: -4.4 },
   }),
   poco('poco_rug_005', 'チェックコットンラグ', 'rug', 420, '🧶', '足元をやわらかく彩る、洗えるコットンラグ。', ['popular'], {
     size: 'S',
@@ -422,6 +470,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.7, y: -4.4 },
   }),
   poco('poco_rug_006', 'チェックコットンラグ', 'rug', 420, '🧶', '足元をやわらかく彩る、洗えるコットンラグ。', ['popular'], {
     size: 'S',
@@ -434,43 +484,51 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.7, y: -4.4 },
   }),
   // ここからテレビの追加商品
   poco('poco_TV_001', 'スマートテレビ５０型', 'tv', 1200, '📺', '家族で楽しめる、最新のスマートテレビ５０型。', ['popular'], {
     size: 'L',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 4 },    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 14, // 左右
       y: 0,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.6, y: -4.2 },
   }),
   poco('poco_TV_002', 'スマートテレビ４０型', 'tv', 1000, '📺', 'コンパクトで使いやすい、最新のスマートテレビ４０型。', ['recommended'], {
     size: 'L',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 4 },    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 14, // 左右
       y: 0,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.6, y: -4.2 },
   }),
   poco('poco_TV_003', 'スマートテレビ６０型', 'tv', 1500, '📺', '大画面で迫力のある、最新のスマートテレビ６０型。', ['new'], {
     size: 'L',
     scale: 1,
     aspectRatio: 125 / 72,
-    footprint: { width: 2, depth: 4 },    // 配置時に占めるグリッド数（横幅・奥行き）
+    footprint: { width: 2, depth: 3 },    // 配置時に占めるグリッド数（横幅・奥行き）
     footprintOffset: {
       x: 14, // 左右
       y: 0,  // 上下
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.6, y: -4.2 },
   }),
 
   // ここからクッションの追加商品
@@ -616,6 +674,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.7, y: -4.2 },
   }),
   poco('poco_bed_002', 'シングルベッド', 'bed', 1000, '🛏️', '快適な眠りをサポートする、シンプルなシングルベッド。', ['popular'], 
     { size: 'L',
@@ -628,6 +688,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.6, y: -4.2 },
   }),
   poco('poco_bed_003', 'シングルベッド', 'bed', 1000, '🛏️', '快適な眠りをサポートする、シンプルなシングルベッド。', ['popular'], 
     { size: 'L',
@@ -640,6 +702,8 @@ export const PRODUCT_CATALOG = [
     },
     placementType: 'floor',               // 配置場所の種類（floor: 床、wall: 壁）
     placementAnchor: { x: 0.5, y: 0.95 }, // 配置判定に使う基準点（幅・奥行きに対する割合。0.5, 1 は中央下端）
+    imageAnchor: { x: 0.5, y: 1 },
+    imageOffset: { x: 6.6, y: -4.3 },
   }),
 
 // ここまで////////////////////////////////////////////////////////////////////////////////////////////////////////////
