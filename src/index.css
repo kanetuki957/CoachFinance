@@ -224,10 +224,10 @@ main > section.relative.mt-4 > .absolute:first-child {
   50% { opacity: 1; transform: scale(1.2); }
 }
 
-@keyframes furniture-pop {
-  0% { transform: translateY(var(--furniture-image-translate-y, 0px)) scale(.9); }
-  65% { transform: translateY(var(--furniture-image-translate-y, 0px)) scale(1.05); }
-  100% { transform: translateY(var(--furniture-image-translate-y, 0px)) scale(1); }
+@keyframes furniture-land {
+  0% { transform: translateY(-45px) scale(.9); }
+  65% { transform: translateY(0) scale(1.05); }
+  100% { transform: translateY(0) scale(1); }
 }
 
 .companion {

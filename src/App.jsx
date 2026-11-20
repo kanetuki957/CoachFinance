@@ -36,9 +36,9 @@ import { getCompletedTaskIds } from './domain/tasks/taskPlan';
 import { getProductById, isProductImagePath } from './domain/shop/productCatalog';
 import { getFurnitureOrientations, getFurniturePlacementDiagnostics, getGridFootprint, isFurniturePlacementAvailable, isFurniturePlacementInAllowedZone, ROOM_GRID } from './domain/furniture/furnitureInventory';
 import { getPlacementAnchor, getPlacementType } from './domain/room/placementZones';
-import { getFootprintMarkerPolygons, getFurnitureScreenAnchor, gridToScreen, screenToGrid } from './domain/room/roomGrid';
+import { getFootprintMarkerPolygons, getFurnitureScreenAnchor, screenToGrid } from './domain/room/roomGrid';
 import { getDepthOrder } from './domain/room/depthOrder';
-import { getFurnitureImageLayout } from './domain/room/furnitureImageLayout';
+import { getFurnitureImageLayout, getFurnitureVisualStyle, PREVIEW_FURNITURE_VISUAL_LIFT_Y } from './domain/room/furnitureImageLayout';
 import companionRoom from './assets/rooms/companion-room.png';
 import companionCharacter from './assets/characters/ChatGPT Image 2026年8月15日 10_43_54 (1).png';
 
@@ -148,28 +148,22 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
       const footprintMarkers = getPlacementType(placement.product) === 'floor'
         ? getFootprintMarkerPolygons({ gridX: placement.gridX, gridY: placement.gridY, gridWidth: footprint.gridWidth, gridHeight: footprint.gridHeight, columns: ROOM_GRID.columns, rows: ROOM_GRID.rows })
         : [];
-      const footprintCenter = gridToScreen(
-        placement.gridX + footprint.gridWidth / 2,
-        placement.gridY + footprint.gridHeight / 2,
-        ROOM_GRID.columns,
-        ROOM_GRID.rows,
-      );
       const imageAlignmentDelta = {
-        x: screenAnchor.x - footprintCenter.x,
-        y: screenAnchor.y - footprintCenter.y,
+        x: screenAnchor.x - logicalAnchor.x,
+        y: screenAnchor.y - logicalAnchor.y,
       };
       return <>
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ zIndex: 2500 }}>
           {footprintMarkers.map((points, index) => <polygon key={index} points={points} fill={available ? 'rgba(125,211,252,.32)' : 'rgba(251,113,133,.40)'} stroke={available ? 'rgba(186,230,253,.60)' : 'rgba(251,113,133,.85)'} strokeWidth="0.35" />)}
           {import.meta.env.DEV && <>
-            <line x1={footprintCenter.x} y1={footprintCenter.y} x2={screenAnchor.x} y2={screenAnchor.y} stroke="#facc15" strokeWidth="0.35" strokeDasharray="0.8 0.6" />
-            <circle cx={footprintCenter.x} cy={footprintCenter.y} r="1.05" fill="#f8fafc" stroke="#0f172a" strokeWidth="0.25" />
-            {showLogicalAnchor && <circle cx={logicalAnchor.x} cy={logicalAnchor.y} r="0.8" fill="#22d3ee" stroke="#0f172a" strokeWidth="0.2" />}
+            <line x1={logicalAnchor.x} y1={logicalAnchor.y} x2={screenAnchor.x} y2={screenAnchor.y} stroke="#facc15" strokeWidth="0.35" strokeDasharray="0.8 0.6" />
+            <circle cx={logicalAnchor.x} cy={logicalAnchor.y} r="1.05" fill="#f8fafc" stroke="#0f172a" strokeWidth="0.25" />
+            {showLogicalAnchor && <circle cx={logicalAnchor.x} cy={logicalAnchor.y} r="0.55" fill="#22d3ee" stroke="#0f172a" strokeWidth="0.2" />}
             <circle cx={screenAnchor.x} cy={screenAnchor.y} r="0.75" fill="#fbbf24" stroke="#0f172a" strokeWidth="0.2" />
           </>}
         </svg>
         <div onPointerDown={startPreviewDrag} onPointerMove={movePreview} onPointerUp={endPreviewDrag} onPointerCancel={endPreviewDrag} className="absolute touch-none" style={{ ...layout.containerStyle, zIndex: 3000 }}>
-        <div className="h-full w-full transition-transform duration-150 ease-out" style={layout.imageStyle}>
+        <div className="h-full w-full transition-transform duration-150 ease-out" style={getFurnitureVisualStyle(PREVIEW_FURNITURE_VISUAL_LIFT_Y)}>
           {isProductImagePath(footprint.image) && <img src={footprint.image} alt="" className="h-full w-full object-contain opacity-80" />}
         </div>
     </div>

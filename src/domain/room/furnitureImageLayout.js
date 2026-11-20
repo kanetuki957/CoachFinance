@@ -1,11 +1,14 @@
 import { getGridFootprint } from '../furniture/furnitureInventory.js';
-import { getPlacementAnchor, getPlacementType } from './placementZones.js';
+import { getPlacementAnchor } from './placementZones.js';
 import { getFurnitureScreenAnchor } from './roomGrid.js';
 import { resolveFurnitureSize } from './furnitureSizing.js';
 
-// This is a visual-only lift.  It must be applied by both the placement
-// preview and a saved furniture item so committing a placement cannot move it.
-export const FLOOR_FURNITURE_IMAGE_TRANSLATE_Y = -45;
+// The placement preview alone is rendered above this final, floor-based layout.
+export const PREVIEW_FURNITURE_VISUAL_LIFT_Y = -45;
+
+export const getFurnitureVisualStyle = (visualLiftY = 0) => visualLiftY
+  ? { transform: `translateY(${visualLiftY}px)` }
+  : undefined;
 
 export const getFurnitureImageLayout = ({ product, gridX, gridY, orientation, imageOffset = product.imageOffset }) => {
   const footprint = getGridFootprint(product, orientation);
@@ -19,14 +22,11 @@ export const getFurnitureImageLayout = ({ product, gridX, gridY, orientation, im
     placementAnchor: getPlacementAnchor(product),
     imageOffset,
   });
-  const imageTranslateY = getPlacementType(product) === 'floor' ? FLOOR_FURNITURE_IMAGE_TRANSLATE_Y : 0;
-
   return {
     footprint,
     displaySize,
     imageAnchor,
     screenAnchor,
-    imageTranslateY,
     containerStyle: {
       left: `${screenAnchor.x}%`,
       top: `${screenAnchor.y}%`,
@@ -34,9 +34,5 @@ export const getFurnitureImageLayout = ({ product, gridX, gridY, orientation, im
       height: `${(displaySize.height / 320) * 100}%`,
       transform: `translate(-${imageAnchor.x * 100}%, -${imageAnchor.y * 100}%)`,
     },
-    imageStyle: imageTranslateY ? {
-      '--furniture-image-translate-y': `${imageTranslateY}px`,
-      transform: `translateY(${imageTranslateY}px)`,
-    } : undefined,
   };
 };

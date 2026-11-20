@@ -2,18 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getProductById } from '../shop/productCatalog.js';
 import { normalizeFurnitureState } from '../furniture/furnitureInventory.js';
-import { getFurnitureImageLayout } from './furnitureImageLayout.js';
+import { getFurnitureImageLayout, getFurnitureVisualStyle, PREVIEW_FURNITURE_VISUAL_LIFT_Y } from './furnitureImageLayout.js';
 
 const layoutFor = (product, gridX, gridY) => getFurnitureImageLayout({ product, gridX, gridY, orientation: 'default' });
 
-test('poco_rug_001 uses identical image layout before and after placement', () => {
+test('poco_rug_001 final layout excludes the preview lift and retains IMAGE ALIGN values', () => {
   const product = getProductById('poco_rug_001');
   const preview = layoutFor(product, 3, 5);
   const placed = layoutFor(product, 3, 5);
 
   assert.deepEqual(placed, preview);
   assert.deepEqual(placed.imageAnchor, { x: 0.5, y: 1 });
-  assert.equal(placed.imageStyle.transform, 'translateY(-45px)');
+  assert.equal(placed.imageStyle, undefined);
+  assert.equal(getFurnitureVisualStyle(), undefined);
+  assert.deepEqual(getFurnitureVisualStyle(PREVIEW_FURNITURE_VISUAL_LIFT_Y), { transform: 'translateY(-45px)' });
   assert.ok(Math.abs(placed.screenAnchor.x - layoutFor({ ...product, imageOffset: { x: 0, y: 0 } }, 3, 5).screenAnchor.x - 8.9) < 0.000001);
   assert.ok(Math.abs(placed.screenAnchor.y - layoutFor({ ...product, imageOffset: { x: 0, y: 0 } }, 3, 5).screenAnchor.y + 5.6) < 0.000001);
 });
