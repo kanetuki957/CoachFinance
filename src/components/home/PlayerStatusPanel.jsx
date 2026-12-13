@@ -1,5 +1,6 @@
 import React from 'react';
 import { Brain, HeartPulse, Sparkles, Wallet } from 'lucide-react';
+import { StatusGrowthValue } from './StatusGrowthValue';
 
 const DISPLAY_STATUS = [
   { key: 'strength', label: '体力', icon: HeartPulse, color: 'bg-rose-400' },
@@ -7,7 +8,7 @@ const DISPLAY_STATUS = [
   { key: 'wealth', label: '運', icon: Sparkles, color: 'bg-amber-300' },
 ];
 
-export const PlayerStatusPanel = ({ game }) => (
+export const PlayerStatusPanel = ({ game, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect }) => (
   <section className="rounded-[1.75rem] border border-white/10 bg-slate-900/75 p-4 shadow-xl shadow-slate-950/30">
     <div className="flex items-start justify-between gap-4">
       <div>
@@ -20,9 +21,9 @@ export const PlayerStatusPanel = ({ game }) => (
       </div>
     </div>
 
-    <div className="mt-4 flex items-center justify-between rounded-2xl bg-slate-800/80 px-4 py-3">
+    <div ref={coinTargetRef} data-coin-target className={`mt-4 flex items-center justify-between rounded-2xl bg-slate-800/80 px-4 py-3 ${isAbsorbingCoin ? 'coin-target--absorbing' : ''}`}>
       <span className="flex items-center gap-2 text-sm font-black text-slate-200"><Wallet className="h-4 w-4 text-amber-300" />所持金</span>
-      <span className="font-black text-amber-300">¥{game.money.toLocaleString()}</span>
+      <span className="coin-balance-value font-black text-amber-300">¥{Number(displayMoney ?? game.money).toLocaleString()}</span>
     </div>
 
     <div className="mt-4 space-y-3">
@@ -34,7 +35,7 @@ export const PlayerStatusPanel = ({ game }) => (
           <div className="flex flex-1 gap-1" aria-label={`${label} ${value} / 100`}>
             {[20, 40, 60, 80, 100].map((threshold) => <span key={threshold} className={`h-2 flex-1 rounded-full ${value >= threshold ? color : 'bg-slate-700'}`} />)}
           </div>
-          <span className="w-7 text-right text-xs font-black text-slate-300">{value}</span>
+          <StatusGrowthValue statusKey={key} value={value} effect={statusEffect} className="w-7 text-right text-xs font-black text-slate-300" />
         </div>
         );
       })}

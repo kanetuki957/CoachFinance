@@ -586,12 +586,20 @@ export const FinanceProvider = ({ children }) => {
       statusReward: result.goal.statusReward ?? category?.statusReward ?? 5,
       moneyReward: result.goal.moneyReward ?? category?.moneyReward ?? 100,
     };
-    const rewardResult = applyTaskCompletionReward(gameRef.current, goalWithGameConfig);
+    const gameBeforeReward = gameRef.current;
+    const rewardResult = applyTaskCompletionReward(gameBeforeReward, goalWithGameConfig);
+    const statusChanges = ['strength', 'knowledge', 'wealth'].flatMap((key) => {
+      const from = Number(gameBeforeReward?.[key]) || 0;
+      const to = Number(rewardResult.game?.[key]) || 0;
+      return to > from ? [{ key, from, to, amount: to - from }] : [];
+    });
     activeGoalRef.current = goalWithGameConfig;
     gameRef.current = rewardResult.game;
     setActiveGoal(goalWithGameConfig);
     setGame(rewardResult.game);
-    return { ...result.event, reward: rewardResult.reward };
+    // This is render-only metadata. The persisted game state remains the
+    // rewardResult.game above, so consumers cannot accidentally apply it twice.
+    return { ...result.event, reward: rewardResult.reward, statusChanges };
   };
 
   // ドメイン処理で作ったゲーム状態を正規化し、Ref と React state の両方へ反映する共通処理。

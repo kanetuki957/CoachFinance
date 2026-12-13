@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Analytics } from '@vercel/analytics/react';
 import {
@@ -25,6 +25,8 @@ import { FinanceProvider, GOAL_CATEGORIES, getGoalTaskPlan, useFinance } from '.
 import { TransactionForm } from './components/TransactionForm';
 import { Onboarding } from './components/Onboarding';
 import { PlayerStatusPanel } from './components/home/PlayerStatusPanel';
+import { StatusGrowthValue } from './components/home/StatusGrowthValue';
+import { CoinRewardAnimation, centerOf } from './components/CoinRewardAnimation';
 import { Shop } from './components/Shop';
 import { RoomFurniture } from './components/room/RoomFurniture';
 import { FurnitureInventory } from './components/room/FurnitureInventory';
@@ -205,7 +207,9 @@ const SelectedGoal = ({ goal }) => (
   </section>
 );
 
-const HomeOverview = ({ game, goal, onOpenQuest }) => (
+const STATUS_FX_COLORS = { strength: '#fb7185', knowledge: '#38bdf8', wealth: '#fbbf24' };
+
+const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect }) => (
   <>
   <section className="home-overview grid grid-cols-[minmax(0,1.4fr)_minmax(0,.9fr)]" aria-label="プレイヤーと現在の目標">
     <article className="home-status-panel min-w-0 rounded-2xl border border-white/10 bg-slate-900/80 shadow-xl shadow-slate-950/25">
@@ -215,7 +219,7 @@ const HomeOverview = ({ game, goal, onOpenQuest }) => (
           <span className="home-character-level font-black text-amber-200">Lv.{game.level ?? 1}</span>
         </div>
         <dl className="home-stat-list min-w-0 text-center">
-          {[['筋力', game.strength], ['知識', game.knowledge], ['財力', game.wealth]].map(([label, value]) => <div key={label} className="home-stat-card min-w-0 rounded-lg bg-slate-800/90"><dt className="home-stat-label truncate font-bold text-slate-400">{label}</dt><dd className="home-stat-value font-black text-amber-200">{value ?? 0}</dd></div>)}
+          {[['strength', '筋力', game.strength], ['knowledge', '知識', game.knowledge], ['wealth', '財力', game.wealth]].map(([key, label, value]) => <div key={key} className="home-stat-card min-w-0 rounded-lg bg-slate-800/90"><dt className="home-stat-label truncate font-bold text-slate-400">{label}</dt><dd className="home-stat-value font-black text-amber-200"><StatusGrowthValue statusKey={key} value={value} effect={statusEffect} /></dd></div>)}
         </dl>
       </div>
     </article>
@@ -224,9 +228,9 @@ const HomeOverview = ({ game, goal, onOpenQuest }) => (
       {!goal && <button type="button" onClick={onOpenQuest} className="mt-2 rounded-lg bg-amber-300 px-2 py-1.5 text-[10px] font-black text-slate-950">クエストへ</button>}
     </article>
   </section>
-  <section className="home-coin-balance" aria-label="所持コイン">
+  <section ref={coinTargetRef} data-coin-target className={`home-coin-balance ${isAbsorbingCoin ? 'coin-target--absorbing' : ''}`} aria-label="所持コイン">
     <span className="flex min-w-0 items-center gap-2 text-slate-200"><CircleDollarSign className="home-coin-icon shrink-0 text-amber-300" aria-hidden="true" /><span className="truncate font-bold">所持コイン</span></span>
-    <output className="home-coin-value">{Number(game.money ?? 0).toLocaleString()} <span className="home-coin-unit">C</span></output>
+    <output className="home-coin-value">{Number(displayMoney ?? game.money ?? 0).toLocaleString()} <span className="home-coin-unit">C</span></output>
   </section>
   </>
 );
@@ -250,6 +254,64 @@ const Home = ({
   const [isBgmPlaying, setIsBgmPlaying] = useState(false);
   const [isFurnitureInventoryOpen, setIsFurnitureInventoryOpen] = useState(false);
   const [furniturePlacement, setFurniturePlacement] = useState(null);
+  const [coinRewardQueue, setCoinRewardQueue] = useState([]);
+  const [displayMoney, setDisplayMoney] = useState(null);
+  const [statusEffect, setStatusEffect] = useState(null);
+  const coinTargetRef = useRef(null);
+  const statusEffectQueueRef = useRef([]);
+  const statusEffectRunningRef = useRef(false);
+  const statusEffectTimerRef = useRef(null);
+  const statusSoundTimerRef = useRef(null);
+  const startNextStatusEffect = useCallback(() => {
+    const changes = statusEffectQueueRef.current.shift();
+    if (!changes) { statusEffectRunningRef.current = false; return; }
+    statusEffectRunningRef.current = true;
+    const id = `status-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setStatusEffect({ id, changes: changes.map((change) => ({ ...change, color: STATUS_FX_COLORS[change.key] ?? '#fbbf24' })) });
+    // Queued rewards get their own impact sound when they actually begin,
+    // rather than piling every sound onto the first completion.
+    statusSoundTimerRef.current = window.setTimeout(() => playSE('statusGrowth'), 200);
+    statusEffectTimerRef.current = window.setTimeout(() => {
+      setStatusEffect(null);
+      startNextStatusEffect();
+    }, 1450);
+  }, []);
+  const enqueueStatusEffect = useCallback((changes) => {
+    const visibleChanges = (changes ?? []).filter((change) => Number(change.to) > Number(change.from));
+    if (!visibleChanges.length) return false;
+    statusEffectQueueRef.current.push(visibleChanges);
+    if (!statusEffectRunningRef.current) startNextStatusEffect();
+    return true;
+  }, [startNextStatusEffect]);
+  useEffect(() => () => {
+    window.clearTimeout(statusEffectTimerRef.current);
+    window.clearTimeout(statusSoundTimerRef.current);
+  }, []);
+  const finishCoinAnimation = useCallback((id) => {
+    setCoinRewardQueue((queue) => queue.filter((item) => item.id !== id));
+    setDisplayMoney(null);
+  }, []);
+  const captureCoinRewardRoute = useCallback((sourceElement) => {
+    const source = centerOf(sourceElement);
+    const target = centerOf(coinTargetRef.current);
+    const isValidPoint = (point) => Number.isFinite(point?.x) && Number.isFinite(point?.y);
+    if (!isValidPoint(source) || !isValidPoint(target)) {
+      if (import.meta.env.DEV) console.warn('[coin-reward] route rejected: invalid coordinates', { source, target });
+      return null;
+    }
+    return { source, target };
+  }, []);
+  const enqueueCoinRewardAnimation = useCallback(({ route, reward = 0, taskId = 'debug' }) => {
+    if (!route) return false;
+    const moneyBefore = Number(game.money ?? 0);
+    const entry = {
+      id: `${taskId}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      tier: 'normal', ...route, fromMoney: moneyBefore, toMoney: moneyBefore + reward,
+    };
+    if (import.meta.env.DEV) console.debug('[coin-reward] queued', entry);
+    setCoinRewardQueue((queue) => [...queue, entry]);
+    return true;
+  }, [game.money]);
   const isQuest = section === 'quest';
 
   const dayNumber = activeGoal ? getDayNumber(activeGoal.startedOn) : 1;
@@ -274,10 +336,20 @@ const Home = ({
 
   const saveCompletion = (event) => {
     if (!selectedTask) return;
+    // The confirmation dialog is about to unmount. Preserve its button's
+    // viewport position while it still exists, but only queue the visual
+    // reward after the domain operation has confirmed the reward.
+    const route = captureCoinRewardRoute(event.currentTarget);
     const completion = completeTask(selectedTask.id, memo);
     if (completion?.reward) {
-      playSE('rewardEarned', event);
+      // The growth SE lands at the visual impact rather than stacking with the
+      // coin reward. This also marks the click as handled for the app shell.
+      if (event?.nativeEvent) event.nativeEvent.__idelisSoundHandled = true;
       setLastReward(completion.reward);
+      enqueueStatusEffect(completion.statusChanges);
+      const moneyReward = Math.max(0, Number(completion.reward.moneyReward) || 0);
+      if (import.meta.env.DEV) console.debug('[coin-reward] task reward confirmed', { taskId: selectedTask.id, moneyReward });
+      if (moneyReward) enqueueCoinRewardAnimation({ route, reward: moneyReward, taskId: selectedTask.id });
     }
     setIsMemoOpen(false);
     setSelectedTask(null);
@@ -331,8 +403,8 @@ const Home = ({
           </div>
         </header>}
 
-        {!isQuest && <HomeOverview game={game} goal={activeGoal} onOpenQuest={() => onNavigate('quest')} />}
-        {isQuest && <PlayerStatusPanel game={game} />}
+        {!isQuest && <HomeOverview game={game} goal={activeGoal} onOpenQuest={() => onNavigate('quest')} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} />}
+        {isQuest && <PlayerStatusPanel game={game} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} />}
         {isQuest && <div className="mt-4"><TransactionForm openOnMount={openGoalSelector} buttonClassName="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-4 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-emerald-950/30" buttonLabel="目標・今日のタスクを選ぶ" /></div>}
 
         {activeGoal ? (
@@ -442,6 +514,8 @@ const Home = ({
       </main>
 
       {import.meta.env.DEV && <button type="button" onClick={() => addDebugMoney(1000)} className="fixed right-4 top-4 z-40 rounded-lg border border-fuchsia-300/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-black text-fuchsia-100 backdrop-blur" aria-label="デバッグ用に1000コインを追加">DEBUG +1,000</button>}
+      {import.meta.env.DEV && <button type="button" onClick={(event) => enqueueCoinRewardAnimation({ route: captureCoinRewardRoute(event.currentTarget) })} className="fixed right-4 top-16 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="コイン演出をテスト">TEST COIN FX</button>}
+      {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect(['strength', 'knowledge', 'wealth'].map((key) => ({ key, from: Number(game[key]) || 0, to: (Number(game[key]) || 0) + 5, amount: 5 })))} className="fixed right-4 top-28 z-[100] rounded-lg border border-sky-200/60 bg-sky-400/20 px-3 py-2 text-xs font-black text-sky-100 backdrop-blur" aria-label="ステータス上昇演出をテスト">TEST STATUS FX</button>}
       {!isQuest && <footer className="px-5 pb-28 text-center text-xs font-semibold text-slate-400">
         <a
           href={PRIVACY_POLICY_URL}
@@ -499,6 +573,11 @@ const Home = ({
           </div>
         </div>
       </nav>}
+      <CoinRewardAnimation
+        event={coinRewardQueue[0]}
+        onDisplayMoney={setDisplayMoney}
+        onFinish={finishCoinAnimation}
+      />
       {shouldLoadWebAnalytics && <Analytics />}
     </div>
   );

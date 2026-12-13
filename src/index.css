@@ -132,6 +132,34 @@ body {
 .home-screen > nav { display: none; }
 .home-screen-quest main > section.relative.mt-4 { display: none; }
 
+/* Task reward: visual-only and pointer-transparent, so it never blocks play. */
+.coin-reward-layer { position: fixed; z-index: 10000; inset: 0; pointer-events: none; overflow: hidden; }
+.coin-reward-coin { position: fixed; z-index: 2; display: grid; place-items: center; margin: -12px 0 0 -12px; border: 2px solid #fff3a4; border-radius: 999px; background: radial-gradient(circle at 32% 28%, #fffbd5 0 8%, #ffd95b 15%, #e7a51c 57%, #945410 100%); box-shadow: 0 0 9px rgba(255, 211, 62, .85), inset 0 -2px 2px rgba(91, 48, 5, .38); color: #8b510d; font-size: 10px; font-weight: 1000; text-shadow: 0 1px #ffe98a; animation: coin-reward-fly 800ms cubic-bezier(.18, .75, .21, 1) both; will-change: transform, opacity; }
+.coin-reward-coin--reduced { animation: coin-reward-reduced 180ms ease-out both; }
+.coin-reward-source-glow, .coin-reward-target-glow { position: fixed; width: 28px; height: 28px; margin: -14px; border-radius: 999px; background: radial-gradient(circle, rgba(255, 246, 173, .95), rgba(251, 191, 36, .25) 36%, transparent 72%); filter: blur(1px); animation: coin-reward-glow 680ms ease-out both; }
+.coin-reward-target-glow { animation-delay: 950ms; animation-duration: 310ms; }
+.coin-reward-particle { position: fixed; width: 4px; height: 4px; border-radius: 999px; background: #ffe58a; box-shadow: 0 0 7px #fbbf24; animation: coin-reward-particle 620ms ease-out both; }
+.coin-balance-value { font-variant-numeric: tabular-nums; }
+.status-growth { position: relative; isolation: isolate; display: inline-grid; min-width: inherit; place-items: center; font-variant-numeric: tabular-nums; }
+.status-growth__number { position: relative; z-index: 3; display: inline-block; animation: status-growth-number 1050ms cubic-bezier(.16,.9,.23,1) both; will-change: transform; }
+.status-growth__energy, .status-growth__shockwave, .status-growth__particle, .status-growth__delta { position: absolute; pointer-events: none; }
+.status-growth__energy { z-index: 0; width: 2.8em; height: 2.8em; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--status-fx-color) 85%, white) 0 8%, color-mix(in srgb, var(--status-fx-color) 46%, transparent) 35%, transparent 72%); animation: status-growth-energy 900ms ease-out both; }
+.status-growth__shockwave { z-index: 1; width: 1.35em; height: 1.35em; border: .12em solid var(--status-fx-color); border-radius: 50%; box-shadow: 0 0 .5em var(--status-fx-color); animation: status-growth-wave 800ms cubic-bezier(.1,.75,.25,1) 170ms both; }
+.status-growth__shockwave--two { animation-delay: 270ms; animation-duration: 700ms; }
+.status-growth__particle { z-index: 2; width: .24em; height: .24em; border-radius: 50%; background: #fff; box-shadow: 0 0 .45em .12em var(--status-fx-color); animation: status-growth-particle 720ms ease-out var(--particle-delay) both; transform: rotate(var(--particle-angle)) translateY(-.5em); }
+.status-growth__delta { z-index: 4; top: -1.1em; left: 50%; color: #fff; font-size: 1.45em; font-weight: 1000; line-height: 1; text-shadow: 0 0 .4em var(--status-fx-color), 0 .08em .1em rgba(2,6,23,.8); animation: status-growth-delta 950ms cubic-bezier(.16,.9,.25,1) 260ms both; white-space: nowrap; }
+@keyframes status-growth-number { 0%, 16% { transform: scale(1); } 31% { transform: scale(1.55); text-shadow: 0 0 .6em var(--status-fx-color); } 47% { transform: scale(1.27); } 63% { transform: scale(1.38); } 100% { transform: scale(1); text-shadow: none; } }
+@keyframes status-growth-energy { 0% { opacity: 0; transform: scale(.2); } 24% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(2.4); } }
+@keyframes status-growth-wave { 0% { opacity: .95; transform: scale(.2); } 100% { opacity: 0; transform: scale(3.7); } }
+@keyframes status-growth-particle { 0%, 23% { opacity: 0; } 31% { opacity: 1; transform: rotate(var(--particle-angle)) translateY(-.5em) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--particle-angle)) translateY(calc(var(--particle-distance) * -1)) scale(.1); } }
+@keyframes status-growth-delta { 0% { opacity: 0; transform: translate(-50%, .55em) scale(.45); } 27% { opacity: 1; transform: translate(-50%, -.15em) scale(1.25); } 42% { transform: translate(-50%, 0) scale(.95); } 100% { opacity: 0; transform: translate(-50%, -1.6em) scale(1); } }
+.coin-target--absorbing { animation: coin-target-pulse 310ms ease-out 950ms both; }
+@keyframes coin-reward-fly { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(.35) rotate(0); } 20% { opacity: 1; transform: translate3d(var(--burst-x), var(--burst-y), 0) scale(1) rotate(var(--coin-rotation)); } 31% { transform: translate3d(var(--burst-x), calc(var(--burst-y) - 8px), 0) scale(1.04) rotate(var(--coin-rotation)); } 62% { opacity: 1; transform: translate3d(var(--mid-x), var(--mid-y), 0) scale(.88) rotate(var(--coin-rotation)); } 100% { opacity: 0; transform: translate3d(var(--target-x), var(--target-y), 0) scale(.18) rotate(0); } }
+@keyframes coin-reward-glow { 0% { opacity: 0; transform: scale(.25); } 45% { opacity: 1; transform: scale(2.3); } 100% { opacity: 0; transform: scale(3.3); } }
+@keyframes coin-reward-particle { 0% { opacity: 0; transform: scale(.2); } 35% { opacity: 1; transform: translateY(-15px) scale(1); } 100% { opacity: 0; transform: translateY(-36px) scale(.1); } }
+@keyframes coin-target-pulse { 0% { box-shadow: none; transform: scale(1); } 45% { box-shadow: 0 0 22px rgba(251, 191, 36, .85), inset 0 0 18px rgba(251, 191, 36, .25); transform: scale(1.045); } 100% { box-shadow: none; transform: scale(1); } }
+@keyframes coin-reward-reduced { 0% { opacity: 0; transform: translate3d(0, 0, 0) scale(.7); } 100% { opacity: 0; transform: translate3d(var(--target-x), var(--target-y), 0) scale(.7); } }
+
 /* Growth history: the four content sections stay mounted and snap horizontally. */
 .growth-page-tabs {
   border-bottom: 1px solid rgba(148, 163, 184, .24);
@@ -253,4 +281,7 @@ main > section.relative.mt-4 > .absolute:first-child {
 
 @media (prefers-reduced-motion: reduce) {
   .companion, .companion-spark { animation: none; }
+  .status-growth__number { animation: none; }
+  .status-growth__delta { display: block; position: static; margin-left: .3em; color: var(--status-fx-color); animation: none; text-shadow: none; }
+  .status-growth--reduced { display: inline-flex; align-items: center; }
 }
