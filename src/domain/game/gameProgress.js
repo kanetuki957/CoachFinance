@@ -1,5 +1,7 @@
 export const STATUS_KEYS = ['knowledge', 'wealth', 'strength'];
-export const STATUS_MAX = 1000;
+// Status is lifetime cumulative progress. Keep a finite cap only to reject
+// invalid numeric input while allowing every formula-derived level.
+export const STATUS_MAX = Number.MAX_SAFE_INTEGER;
 export const DEFAULT_GAME_STATE = Object.freeze({
   knowledge: 0,
   wealth: 0,

@@ -93,6 +93,36 @@ body {
 .home-screen-home .home-coin-value { flex: none; color: #ffd54d; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .home-screen-home .home-coin-unit { font-size: .82em; }
 
+/* Cumulative status levels. The compact variant fits the home overview. */
+.status-level-details { min-width: 0; flex: 1; }
+.status-level-details__head { display: flex; align-items: baseline; justify-content: space-between; gap: .35rem; color: #cbd5e1; font-size: .7rem; font-weight: 800; }
+.status-level-details__level { color: #fcd34d; font-variant-numeric: tabular-nums; }
+.status-level-details__value { margin-top: .15rem; color: #f8fafc; font-size: .85rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.status-level-details__track { height: .32rem; margin-top: .35rem; overflow: hidden; border-radius: 999px; background: rgba(71,85,105,.8); }
+.status-level-details__track > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #d97706, #fde68a); transition: width .55s ease-out; }
+.status-level-details__next { margin: .3rem 0 0; color: #94a3b8; font-size: .62rem; font-weight: 700; }
+.status-level-details--compact { display: grid; grid-template-columns: 1fr auto; gap: 0 .2rem; }
+.status-level-details--compact .status-level-details__head { display: contents; }
+.status-level-details--compact .status-level-details__label { grid-column: 1; color: #94a3b8; font-size: var(--home-stat-label-size); }
+.status-level-details--compact .status-level-details__level { grid-column: 2; font-size: .5rem; }
+.status-level-details--compact .status-level-details__value { grid-column: 1 / -1; margin-top: .05rem; color: #fde68a; font-size: var(--home-stat-value-size); line-height: 1.1; }
+.status-level-details--compact .status-level-details__track { grid-column: 1 / -1; height: .18rem; margin-top: .2rem; }
+.status-level-details--leveling { animation: status-level-card-up 1.75s ease-out both; }
+@keyframes status-level-card-up { 0%, 100% { box-shadow: none; transform: scale(1); } 22% { box-shadow: 0 0 20px rgba(252,211,77,.9); transform: scale(1.08); } }
+
+.level-up-effect { position: fixed; z-index: 10020; top: 50%; left: 50%; width: min(88vw, 22rem); padding: 1.15rem; overflow: hidden; border: 1px solid rgba(253,230,138,.8); border-radius: 1.25rem; background: radial-gradient(circle, rgba(120,78,11,.97), rgba(15,23,42,.96) 68%); box-shadow: 0 0 45px rgba(251,191,36,.65); color: #fff7cf; text-align: center; transform: translate(-50%, -50%); animation: level-up-panel 1.75s ease-out both; pointer-events: none; }
+.level-up-effect__burst { position: absolute; inset: -80%; background: conic-gradient(from 0deg, transparent 0 6%, rgba(253,230,138,.8) 7% 9%, transparent 10% 18%, rgba(253,230,138,.65) 19% 21%, transparent 22%); animation: level-up-spin 1.75s linear both; }
+.level-up-effect p, .level-up-effect__changes { position: relative; }
+.level-up-effect p { margin: 0; color: #fde68a; font-size: 1.65rem; font-weight: 1000; letter-spacing: .08em; text-shadow: 0 0 14px #fff; }
+.level-up-effect__changes { display: grid; gap: .35rem; margin-top: .7rem; }
+.level-up-effect__changes strong { font-size: .9rem; }
+.level-up-effect__changes span { color: #fde68a; }
+@keyframes level-up-panel { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.35); } 18%, 66% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -62%) scale(1.08); } }
+@keyframes level-up-spin { from { transform: rotate(0deg); } to { transform: rotate(180deg); } }
+.overall-level-up-effect { position: absolute; z-index: 2200; top: 36%; left: 50%; display: grid; gap: .2rem; width: max-content; max-width: 90%; padding: .55rem .8rem; border: 1px solid rgba(253,230,138,.75); border-radius: .8rem; background: rgba(69,43,7,.86); box-shadow: 0 0 28px rgba(251,191,36,.9); color: #fff7cf; font-size: .63rem; font-weight: 1000; text-align: center; transform: translateX(-50%); animation: overall-level-up 1.75s ease-out both; }
+.overall-level-up-effect strong { color: #fde68a; font-size: .9rem; }
+@keyframes overall-level-up { 0% { opacity: 0; transform: translateX(-50%) scale(.3); } 20%, 70% { opacity: 1; transform: translateX(-50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -1rem) scale(1.1); } }
+
 /* App-level navigation: one stable, safe-area-aware bar across every screen. */
 .app-bottom-nav {
   position: fixed;

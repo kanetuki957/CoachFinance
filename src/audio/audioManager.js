@@ -46,7 +46,7 @@ const fadeTo = (audio, targetVolume, transition, duration = FADE_DURATION) => ne
 
 export const preloadAudio = () => {
   if (typeof Audio === 'undefined') return;
-  Object.entries(SE_SOUNDS).forEach(([name, src]) => {
+  Object.entries(SE_SOUNDS).filter(([, src]) => typeof src === 'string' && src).forEach(([name, src]) => {
     if (!seSources.has(name)) { const audio = new Audio(src); audio.preload = 'auto'; seSources.set(name, audio); }
   });
   Object.keys(BGM_SOUNDS).filter((name) => name !== 'pocoShopping').forEach(getBGMSource);

@@ -25,7 +25,8 @@ import { FinanceProvider, GOAL_CATEGORIES, getGoalTaskPlan, useFinance } from '.
 import { TransactionForm } from './components/TransactionForm';
 import { Onboarding } from './components/Onboarding';
 import { PlayerStatusPanel } from './components/home/PlayerStatusPanel';
-import { StatusGrowthValue } from './components/home/StatusGrowthValue';
+import { StatusLevelDetails } from './components/home/StatusLevelDetails';
+import { LevelUpEffect } from './components/home/LevelUpEffect';
 import { CoinRewardAnimation, centerOf } from './components/CoinRewardAnimation';
 import { Shop } from './components/Shop';
 import { RoomFurniture } from './components/room/RoomFurniture';
@@ -35,6 +36,7 @@ import { ActiveChallenges } from './components/challenges/ActiveChallenges';
 import { GrowthHistory } from './components/challenges/GrowthHistory';
 import { playBGM, playSE, preloadAudio, retryBGM, stopBGM } from './audio/audioManager';
 import { getCompletedTaskIds } from './domain/tasks/taskPlan';
+import { getLevelProgress, getLevelUp, getTotalStatus } from './domain/game/levelProgress';
 import { getProductById, isProductImagePath } from './domain/shop/productCatalog';
 import { getFurnitureOrientations, getFurniturePlacementDiagnostics, getGridFootprint, isFurniturePlacementAvailable, isFurniturePlacementInAllowedZone, ROOM_GRID } from './domain/furniture/furnitureInventory';
 import { getPlacementAnchor, getPlacementType } from './domain/room/placementZones';
@@ -63,7 +65,7 @@ const COMPANION_POSITION = { left: 47, bottom: 19, width: 10 };
 const PRIVACY_POLICY_URL = 'https://coach-finance-sooty.vercel.app/privacy-policy.html';
 const shouldLoadWebAnalytics = !Capacitor.isNativePlatform();
 
-const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPlacementMove, onEditFurniture }) => {
+const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPlacementMove, onEditFurniture, overallLevelEffect }) => {
   const roomRef = useRef(null);
   const drag = useRef(null);
   const [imageOffsetOverride, setImageOffsetOverride] = useState(null);
@@ -186,6 +188,7 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
       className={`pointer-events-none absolute -translate-x-1/2 transition-transform duration-700 ${isComplete ? 'scale-110' : 'animate-[pulse_3s_ease-in-out_infinite]'}`}
       style={{ left: `${COMPANION_POSITION.left}%`, bottom: `${COMPANION_POSITION.bottom}%`, width: `${COMPANION_POSITION.width}%`, zIndex: companionDepth }}
     />
+    {overallLevelEffect && <div className="overall-level-up-effect" role="status" aria-live="polite"><span>OVERALL LEVEL UP!</span><strong>Lv.{overallLevelEffect.from} → Lv.{overallLevelEffect.to}</strong></div>}
     <div className="pointer-events-none absolute h-[3%] w-[18%] -translate-x-1/2 rounded-[100%] bg-slate-950/35 blur-sm" style={{ left: `${COMPANION_POSITION.left}%`, bottom: `${COMPANION_POSITION.bottom}%`, zIndex: companionDepth }} />
     <span className="absolute bottom-3 left-1/2 z-[2000] -translate-x-1/2 whitespace-nowrap rounded-full border border-white/15 bg-slate-950/70 px-3 py-1 text-[10px] font-black tracking-[0.18em] text-amber-200 backdrop-blur-sm">
       {isComplete ? 'QUEST CLEAR!' : `ENERGY ${progress}%`}
@@ -209,17 +212,17 @@ const SelectedGoal = ({ goal }) => (
 
 const STATUS_FX_COLORS = { strength: '#fb7185', knowledge: '#38bdf8', wealth: '#fbbf24' };
 
-const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect }) => (
+const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect, levelEffect }) => (
   <>
   <section className="home-overview grid grid-cols-[minmax(0,1.4fr)_minmax(0,.9fr)]" aria-label="プレイヤーと現在の目標">
     <article className="home-status-panel min-w-0 rounded-2xl border border-white/10 bg-slate-900/80 shadow-xl shadow-slate-950/25">
       <div className="home-status-row">
         <div className="home-character-card flex shrink-0 flex-col items-center justify-end overflow-hidden rounded-xl border border-amber-300/25 bg-[#263c65]">
           <img src={companionCharacter} alt="現在のキャラクター" className="home-character-image w-auto object-contain" />
-          <span className="home-character-level font-black text-amber-200">Lv.{game.level ?? 1}</span>
+          <span className="home-character-level font-black text-amber-200">Lv.{getLevelProgress(getTotalStatus(game)).level}</span>
         </div>
         <dl className="home-stat-list min-w-0 text-center">
-          {[['strength', '筋力', game.strength], ['knowledge', '知識', game.knowledge], ['wealth', '財力', game.wealth]].map(([key, label, value]) => <div key={key} className="home-stat-card min-w-0 rounded-lg bg-slate-800/90"><dt className="home-stat-label truncate font-bold text-slate-400">{label}</dt><dd className="home-stat-value font-black text-amber-200"><StatusGrowthValue statusKey={key} value={value} effect={statusEffect} /></dd></div>)}
+          {[['strength', '筋力', game.strength], ['knowledge', '知識', game.knowledge], ['wealth', '財力', game.wealth]].map(([key, label, value]) => <div key={key} className="home-stat-card min-w-0 rounded-lg bg-slate-800/90"><StatusLevelDetails compact statusKey={key} label={label} value={value} effect={statusEffect} levelEffect={levelEffect} /></div>)}
         </dl>
       </div>
     </article>
@@ -257,29 +260,41 @@ const Home = ({
   const [coinRewardQueue, setCoinRewardQueue] = useState([]);
   const [displayMoney, setDisplayMoney] = useState(null);
   const [statusEffect, setStatusEffect] = useState(null);
+  const [levelEffect, setLevelEffect] = useState(null);
   const coinTargetRef = useRef(null);
   const statusEffectQueueRef = useRef([]);
   const statusEffectRunningRef = useRef(false);
   const statusEffectTimerRef = useRef(null);
   const statusSoundTimerRef = useRef(null);
   const startNextStatusEffect = useCallback(() => {
-    const changes = statusEffectQueueRef.current.shift();
-    if (!changes) { statusEffectRunningRef.current = false; return; }
+    const event = statusEffectQueueRef.current.shift();
+    if (!event) { statusEffectRunningRef.current = false; return; }
     statusEffectRunningRef.current = true;
     const id = `status-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setStatusEffect({ id, changes: changes.map((change) => ({ ...change, color: STATUS_FX_COLORS[change.key] ?? '#fbbf24' })) });
-    // Queued rewards get their own impact sound when they actually begin,
-    // rather than piling every sound onto the first completion.
-    statusSoundTimerRef.current = window.setTimeout(() => playSE('statusGrowth'), 200);
+    setStatusEffect({ id, changes: event.changes.map((change) => ({ ...change, color: STATUS_FX_COLORS[change.key] ?? '#fbbf24' })) });
+    // Start with the energy gathering phase. Queued rewards get their own
+    // sound only when their visual effect begins, preventing overlap.
+    statusSoundTimerRef.current = window.setTimeout(() => playSE('statusGrowth'), 0);
     statusEffectTimerRef.current = window.setTimeout(() => {
       setStatusEffect(null);
-      startNextStatusEffect();
+      if (!event.levelUps.length && !event.overallLevelUp) { startNextStatusEffect(); return; }
+      setLevelEffect({ id, statusChanges: event.levelUps, overallLevelUp: event.overallLevelUp });
+      // The optional dedicated asset is silent until it is registered in soundConfig.
+      playSE('levelUp');
+      statusEffectTimerRef.current = window.setTimeout(() => {
+        setLevelEffect(null);
+        startNextStatusEffect();
+      }, 1750);
     }, 1450);
   }, []);
-  const enqueueStatusEffect = useCallback((changes) => {
+  const enqueueStatusEffect = useCallback((changes, options = {}) => {
     const visibleChanges = (changes ?? []).filter((change) => Number(change.to) > Number(change.from));
     if (!visibleChanges.length) return false;
-    statusEffectQueueRef.current.push(visibleChanges);
+    const levelUps = options.levelUps ?? visibleChanges.flatMap((change) => {
+      const levelUp = getLevelUp(change.from, change.to);
+      return levelUp ? [{ key: change.key, label: STATUS_LABELS[change.key] ?? change.key, ...levelUp }] : [];
+    });
+    statusEffectQueueRef.current.push({ changes: visibleChanges, levelUps, overallLevelUp: options.overallLevelUp ?? null });
     if (!statusEffectRunningRef.current) startNextStatusEffect();
     return true;
   }, [startNextStatusEffect]);
@@ -346,7 +361,11 @@ const Home = ({
       // coin reward. This also marks the click as handled for the app shell.
       if (event?.nativeEvent) event.nativeEvent.__idelisSoundHandled = true;
       setLastReward(completion.reward);
-      enqueueStatusEffect(completion.statusChanges);
+      const beforeGame = { ...game };
+      completion.statusChanges.forEach((change) => { beforeGame[change.key] = change.from; });
+      const afterGame = { ...beforeGame };
+      completion.statusChanges.forEach((change) => { afterGame[change.key] = change.to; });
+      enqueueStatusEffect(completion.statusChanges, { overallLevelUp: getLevelUp(getTotalStatus(beforeGame), getTotalStatus(afterGame)) });
       const moneyReward = Math.max(0, Number(completion.reward.moneyReward) || 0);
       if (import.meta.env.DEV) console.debug('[coin-reward] task reward confirmed', { taskId: selectedTask.id, moneyReward });
       if (moneyReward) enqueueCoinRewardAnimation({ route, reward: moneyReward, taskId: selectedTask.id });
@@ -403,8 +422,8 @@ const Home = ({
           </div>
         </header>}
 
-        {!isQuest && <HomeOverview game={game} goal={activeGoal} onOpenQuest={() => onNavigate('quest')} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} />}
-        {isQuest && <PlayerStatusPanel game={game} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} />}
+        {!isQuest && <HomeOverview game={game} goal={activeGoal} onOpenQuest={() => onNavigate('quest')} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} levelEffect={levelEffect} />}
+        {isQuest && <PlayerStatusPanel game={game} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} levelEffect={levelEffect} />}
         {isQuest && <div className="mt-4"><TransactionForm openOnMount={openGoalSelector} buttonClassName="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-4 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-emerald-950/30" buttonLabel="目標・今日のタスクを選ぶ" /></div>}
 
         {activeGoal ? (
@@ -419,7 +438,7 @@ const Home = ({
                 <Sparkles className="h-5 w-5 text-amber-300" />
               </div>}
 
-              <Companion isComplete={isTodayComplete} progress={todayProgress} placedFurniture={game.placedFurniture} placement={furniturePlacement} onPlacementMove={(position) => setFurniturePlacement((current) => current ? { ...current, ...position } : current)} onEditFurniture={(item) => { const product = getProductById(item.furnitureId); if (product) setFurniturePlacement({ ...item, product }); }} />
+              <Companion isComplete={isTodayComplete} progress={todayProgress} placedFurniture={game.placedFurniture} placement={furniturePlacement} onPlacementMove={(position) => setFurniturePlacement((current) => current ? { ...current, ...position } : current)} onEditFurniture={(item) => { const product = getProductById(item.furnitureId); if (product) setFurniturePlacement({ ...item, product }); }} overallLevelEffect={levelEffect?.overallLevelUp} />
 
               <div className="relative mt-2">
                 <div className="flex items-center justify-between text-xs font-bold text-blue-100">
@@ -500,7 +519,7 @@ const Home = ({
         ) : (
           <>
           {!isQuest && <section className="mt-4 overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-b from-[#263c65] to-[#172640] px-5 pb-5 pt-4 shadow-2xl shadow-slate-950/30">
-            <Companion isComplete={false} progress={0} placedFurniture={game.placedFurniture} placement={furniturePlacement} onPlacementMove={(position) => setFurniturePlacement((current) => current ? { ...current, ...position } : current)} onEditFurniture={(item) => { const product = getProductById(item.furnitureId); if (product) setFurniturePlacement({ ...item, product }); }} />
+            <Companion isComplete={false} progress={0} placedFurniture={game.placedFurniture} placement={furniturePlacement} onPlacementMove={(position) => setFurniturePlacement((current) => current ? { ...current, ...position } : current)} onEditFurniture={(item) => { const product = getProductById(item.furnitureId); if (product) setFurniturePlacement({ ...item, product }); }} overallLevelEffect={levelEffect?.overallLevelUp} />
           </section>}
           {!isQuest && <button type="button" onClick={() => setIsFurnitureInventoryOpen(true)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300/35 bg-amber-300 px-4 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-amber-950/30 transition hover:bg-amber-200"><Package className="h-5 w-5" />家具を配置・管理</button>}
           {!isQuest && <section className="mt-5 rounded-3xl border border-dashed border-slate-600 bg-slate-900/70 p-5 text-center"><p className="text-xs font-black tracking-[.18em] text-amber-300">今日やること</p><p className="mt-2 text-sm font-bold text-slate-300">目標を設定すると、今日のタスクがここに表示されます。</p><button type="button" onClick={() => onNavigate('quest')} className="mt-4 rounded-xl bg-amber-300 px-4 py-2.5 text-sm font-black text-slate-950">クエストへ</button></section>}
@@ -516,6 +535,8 @@ const Home = ({
       {import.meta.env.DEV && <button type="button" onClick={() => addDebugMoney(1000)} className="fixed right-4 top-4 z-40 rounded-lg border border-fuchsia-300/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-black text-fuchsia-100 backdrop-blur" aria-label="デバッグ用に1000コインを追加">DEBUG +1,000</button>}
       {import.meta.env.DEV && <button type="button" onClick={(event) => enqueueCoinRewardAnimation({ route: captureCoinRewardRoute(event.currentTarget) })} className="fixed right-4 top-16 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="コイン演出をテスト">TEST COIN FX</button>}
       {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect(['strength', 'knowledge', 'wealth'].map((key) => ({ key, from: Number(game[key]) || 0, to: (Number(game[key]) || 0) + 5, amount: 5 })))} className="fixed right-4 top-28 z-[100] rounded-lg border border-sky-200/60 bg-sky-400/20 px-3 py-2 text-xs font-black text-sky-100 backdrop-blur" aria-label="ステータス上昇演出をテスト">TEST STATUS FX</button>}
+      {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect([{ key: 'strength', from: 95, to: 105, amount: 10 }], { overallLevelUp: { from: 1, to: 2 } })} className="fixed right-4 top-40 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="レベルアップ演出をテスト">TEST LEVEL UP FX</button>}
+      {levelEffect && <LevelUpEffect effect={levelEffect} />}
       {!isQuest && <footer className="px-5 pb-28 text-center text-xs font-semibold text-slate-400">
         <a
           href={PRIVACY_POLICY_URL}
