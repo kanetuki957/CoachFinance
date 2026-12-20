@@ -40,6 +40,15 @@ body {
 }
 
 .home-screen-home .home-overview { gap: var(--home-overview-gap); }
+/* Keep the player summary readable while the home feed scrolls. The opaque
+   backdrop also prevents the content beneath from showing through the cards. */
+.home-screen-home .home-overview--sticky {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 30;
+  isolation: isolate;
+  background: #10182b;
+}
 .home-screen-home .home-status-panel { padding: var(--home-status-panel-padding); }
 .home-screen-home .home-status-row {
   display: grid;

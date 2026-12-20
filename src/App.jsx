@@ -214,7 +214,7 @@ const STATUS_FX_COLORS = { strength: '#fb7185', knowledge: '#38bdf8', wealth: '#
 
 const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect, levelEffect }) => (
   <>
-  <section className="home-overview grid grid-cols-[minmax(0,1.4fr)_minmax(0,.9fr)]" aria-label="プレイヤーと現在の目標">
+  <section className="home-overview home-overview--sticky grid grid-cols-[minmax(0,1.4fr)_minmax(0,.9fr)]" aria-label="プレイヤーと現在の目標">
     <article className="home-status-panel min-w-0 rounded-2xl border border-white/10 bg-slate-900/80 shadow-xl shadow-slate-950/25">
       <div className="home-status-row">
         <div className="home-character-card flex shrink-0 flex-col items-center justify-end overflow-hidden rounded-xl border border-amber-300/25 bg-[#263c65]">
@@ -400,7 +400,7 @@ const Home = ({
   };
 
   return (
-    <div className={`home-screen home-screen-${section} min-h-[100dvh] overflow-x-hidden bg-[#10182b] text-slate-100`}>
+    <div className={`home-screen home-screen-${section} min-h-[100dvh] overflow-x-clip bg-[#10182b] text-slate-100`}>
       <main className="mx-auto w-full max-w-md px-5 pb-52 pt-5 sm:pb-36 lg:pb-28">
         {isQuest && <header className="mb-5 flex items-center justify-between gap-3">
           <div>
