@@ -555,8 +555,7 @@ export const FinanceProvider = ({ children }) => {
     };
   }, []);
 
-  const selectGoal = (category, goal) => {
-    setActiveGoal({
+  const createSelectedGoal = (category, goal) => ({
       id: `${goal.id}-${Date.now()}`,
       goalId: goal.id,
       categoryId: category.id,
@@ -571,6 +570,23 @@ export const FinanceProvider = ({ children }) => {
       startedOn: getLocalDateKey(),
       completedTasks: [],
     });
+
+  const selectGoal = (category, goal) => {
+    setActiveGoal(createSelectedGoal(category, goal));
+  };
+
+  const startOnboardingGoal = (profileData, category, goal) => {
+    if (!profileData || !category?.id || !goal?.id || !category.goals?.some((item) => item.id === goal.id)) return false;
+    const nextGoal = createSelectedGoal(category, goal);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ activeGoal: nextGoal, profile: profileData, game, challenges, challengeCompletions, challengeRewardClaims }));
+      activeGoalRef.current = nextGoal;
+      setProfile(profileData);
+      setActiveGoal(nextGoal);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   // Returns a domain event, allowing a later game system to react to completion
@@ -771,7 +787,7 @@ export const FinanceProvider = ({ children }) => {
   } : undefined;
 
   return (
-    <GoalContext.Provider value={{ activeGoal, game, profile, challenges, challengeCompletions, challengeRewardClaims, setProfile, selectGoal, completeTask, buyFurniture, buyProduct, toggleFavoriteProduct, addDebugMoney, placeOwnedFurniture, movePlacedFurniture, saveFurniturePlacement, removePlacedFurniture, startChallenge, cancelChallenge, retryChallenge, recordChallengeActivity, refreshChallengeStatuses, ...(import.meta.env.DEV ? { debugCompleteChallenge } : {}) }}>
+    <GoalContext.Provider value={{ activeGoal, game, profile, challenges, challengeCompletions, challengeRewardClaims, setProfile, selectGoal, startOnboardingGoal, completeTask, buyFurniture, buyProduct, toggleFavoriteProduct, addDebugMoney, placeOwnedFurniture, movePlacedFurniture, saveFurniturePlacement, removePlacedFurniture, startChallenge, cancelChallenge, retryChallenge, recordChallengeActivity, refreshChallengeStatuses, ...(import.meta.env.DEV ? { debugCompleteChallenge } : {}) }}>
       {children}
     </GoalContext.Provider>
   );
