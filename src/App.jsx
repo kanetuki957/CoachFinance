@@ -242,6 +242,7 @@ const Home = ({
   section = 'home',
   openGoalSelector,
   onNavigate = () => {},
+  onStartOnboardingTest = () => {},
   // The former floating controls remain hidden while their JSX is retired.
   // Keep their callbacks defined so hidden JSX cannot abort the initial render.
   onOpenShop = () => {},
@@ -536,6 +537,7 @@ const Home = ({
       {import.meta.env.DEV && <button type="button" onClick={(event) => enqueueCoinRewardAnimation({ route: captureCoinRewardRoute(event.currentTarget) })} className="fixed right-4 top-16 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="コイン演出をテスト">TEST COIN FX</button>}
       {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect(['strength', 'knowledge', 'wealth'].map((key) => ({ key, from: Number(game[key]) || 0, to: (Number(game[key]) || 0) + 5, amount: 5 })))} className="fixed right-4 top-28 z-[100] rounded-lg border border-sky-200/60 bg-sky-400/20 px-3 py-2 text-xs font-black text-sky-100 backdrop-blur" aria-label="ステータス上昇演出をテスト">TEST STATUS FX</button>}
       {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect([{ key: 'strength', from: 95, to: 105, amount: 10 }], { overallLevelUp: { from: 1, to: 2 } })} className="fixed right-4 top-40 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="レベルアップ演出をテスト">TEST LEVEL UP FX</button>}
+      {import.meta.env.DEV && <button type="button" onClick={onStartOnboardingTest} className="fixed right-4 top-52 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur" aria-label="初回起動テストを開始">初回起動テスト</button>}
       {levelEffect && <LevelUpEffect effect={levelEffect} />}
       {!isQuest && <footer className="px-5 pb-28 text-center text-xs font-semibold text-slate-400">
         <a
@@ -662,6 +664,7 @@ function ChallengeHub({ onCreate, onRetry }) {
 function AppContent() {
   const { profile, challenges } = useFinance();
   const [completedNow, setCompletedNow] = useState(false);
+  const [isOnboardingTest, setIsOnboardingTest] = useState(false);
   const [screen, setScreen] = useState('home');
   const [retryChallengeId, setRetryChallengeId] = useState(null);
   useEffect(() => { preloadAudio(); }, []);
@@ -672,6 +675,7 @@ function AppContent() {
     setScreen(nextScreen);
   };
   const retrySource = challenges.find((challenge) => challenge.id === retryChallengeId) ?? null;
+  if (isOnboardingTest) return <><Onboarding temporary onComplete={() => setIsOnboardingTest(false)} /><button type="button" onClick={() => setIsOnboardingTest(false)} className="fixed right-4 top-4 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur">初回起動テストを終了</button></>;
   if (!profile && !completedNow) return <Onboarding onComplete={() => setCompletedNow(true)} />;
 
   let page;
@@ -685,6 +689,7 @@ function AppContent() {
     section={screen}
     openGoalSelector={false}
     onNavigate={navigate}
+    onStartOnboardingTest={() => setIsOnboardingTest(true)}
     onOpenShop={() => navigate('shop')}
     onOpenChallenges={() => navigate('challenge-create')}
     onOpenHistory={() => navigate('growth')}
