@@ -213,8 +213,8 @@ const SelectedGoal = ({ goal }) => (
 const STATUS_FX_COLORS = { strength: '#fb7185', knowledge: '#38bdf8', wealth: '#fbbf24' };
 
 const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect, levelEffect }) => (
-  <>
-  <section className="home-overview home-overview--sticky grid grid-cols-[minmax(0,1.4fr)_minmax(0,.9fr)]" aria-label="プレイヤーと現在の目標">
+  <div className="home-overview--sticky">
+  <section className="home-overview grid grid-cols-[minmax(0,1.4fr)_minmax(0,.9fr)]" aria-label="プレイヤーと現在の目標">
     <article className="home-status-panel min-w-0 rounded-2xl border border-white/10 bg-slate-900/80 shadow-xl shadow-slate-950/25">
       <div className="home-status-row">
         <div className="home-character-card flex shrink-0 flex-col items-center justify-end overflow-hidden rounded-xl border border-amber-300/25 bg-[#263c65]">
@@ -235,7 +235,7 @@ const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, is
     <span className="flex min-w-0 items-center gap-2 text-slate-200"><CircleDollarSign className="home-coin-icon shrink-0 text-amber-300" aria-hidden="true" /><span className="truncate font-bold">所持コイン</span></span>
     <output className="home-coin-value">{Number(displayMoney ?? game.money ?? 0).toLocaleString()} <span className="home-coin-unit">C</span></output>
   </section>
-  </>
+  </div>
 );
 
 const Home = ({
