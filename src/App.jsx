@@ -14,6 +14,7 @@ import {
   Package,
   RotateCw,
   Sparkles,
+  Settings,
   Store,
   Target,
   Trophy,
@@ -43,6 +44,8 @@ import { getPlacementAnchor, getPlacementType } from './domain/room/placementZon
 import { getFootprintMarkerPolygons, getFurnitureScreenAnchor, screenToGrid } from './domain/room/roomGrid';
 import { getDepthOrder } from './domain/room/depthOrder';
 import { getFurnitureImageLayout, getFurnitureVisualStyle, PREVIEW_FURNITURE_VISUAL_LIFT_Y } from './domain/room/furnitureImageLayout';
+import { addReminderTapListener, getDailyReminderSettings, getPendingReminders, markReminderPromptAnswered, markReminderPromptShown, resetReminderPromptFlags, restoreDailyReminder, scheduleTestReminder, shouldShowReminderPrompt, updateDailyReminder } from './notifications/dailyReminder';
+import { isDebugBuild } from './notifications/debugBuild';
 import companionRoom from './assets/rooms/companion-room.png';
 import companionCharacter from './assets/characters/ChatGPT Image 2026年8月15日 10_43_54 (1).png';
 
@@ -212,7 +215,7 @@ const SelectedGoal = ({ goal }) => (
 
 const STATUS_FX_COLORS = { strength: '#fb7185', knowledge: '#38bdf8', wealth: '#fbbf24' };
 
-const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect, levelEffect }) => (
+const HomeOverview = ({ game, goal, onOpenQuest, onOpenSettings, displayMoney, coinTargetRef, isAbsorbingCoin = false, statusEffect, levelEffect }) => (
   <div className="home-overview--sticky">
   <section className="home-overview grid grid-cols-[minmax(0,1.4fr)_minmax(0,.9fr)]" aria-label="プレイヤーと現在の目標">
     <article className="home-status-panel min-w-0 rounded-2xl border border-white/10 bg-slate-900/80 shadow-xl shadow-slate-950/25">
@@ -227,7 +230,7 @@ const HomeOverview = ({ game, goal, onOpenQuest, displayMoney, coinTargetRef, is
       </div>
     </article>
     <article className="home-goal-card flex min-w-0 flex-col justify-between rounded-xl border border-amber-300/25 bg-gradient-to-br from-amber-300/15 to-slate-900 shadow-lg shadow-slate-950/20">
-      <div><p className="text-[9px] font-black tracking-[.1em] text-amber-300 sm:text-[10px]">現在の目標</p>{goal ? <p className="mt-1 break-words text-xs font-black leading-snug text-slate-50 sm:text-sm">{goal.title}</p> : <p className="mt-2 text-xs font-black leading-snug text-slate-100">目標を設定しよう</p>}</div>
+      <div><div className="flex items-center justify-between gap-1"><p className="text-[9px] font-black tracking-[.1em] text-amber-300 sm:text-[10px]">現在の目標</p><button type="button" onClick={onOpenSettings} className="-my-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white" aria-label="設定を開く" title="設定"><Settings className="h-4 w-4" /></button></div>{goal ? <p className="mt-1 break-words text-xs font-black leading-snug text-slate-50 sm:text-sm">{goal.title}</p> : <p className="mt-2 text-xs font-black leading-snug text-slate-100">目標を設定しよう</p>}</div>
       {!goal && <button type="button" onClick={onOpenQuest} className="mt-2 rounded-lg bg-amber-300 px-2 py-1.5 text-[10px] font-black text-slate-950">クエストへ</button>}
     </article>
   </section>
@@ -243,6 +246,7 @@ const Home = ({
   openGoalSelector,
   onNavigate = () => {},
   onStartOnboardingTest = () => {},
+  onTestReminder = () => {},
   // The former floating controls remain hidden while their JSX is retired.
   // Keep their callbacks defined so hidden JSX cannot abort the initial render.
   onOpenShop = () => {},
@@ -410,6 +414,9 @@ const Home = ({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {activeGoal && <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-bold text-slate-300">Day {dayNumber} / 7</span>}
+            <button type="button" onClick={() => onNavigate('settings')} className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-400 transition hover:text-slate-100" aria-label="設定を開く" title="設定">
+              <Settings className="h-4 w-4" />
+            </button>
             <button
               type="button"
               onClick={toggleBgm}
@@ -423,7 +430,7 @@ const Home = ({
           </div>
         </header>}
 
-        {!isQuest && <HomeOverview game={game} goal={activeGoal} onOpenQuest={() => onNavigate('quest')} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} levelEffect={levelEffect} />}
+        {!isQuest && <HomeOverview game={game} goal={activeGoal} onOpenQuest={() => onNavigate('quest')} onOpenSettings={() => onNavigate('settings')} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} levelEffect={levelEffect} />}
         {isQuest && <PlayerStatusPanel game={game} displayMoney={displayMoney} coinTargetRef={coinTargetRef} isAbsorbingCoin={coinRewardQueue.length > 0} statusEffect={statusEffect} levelEffect={levelEffect} />}
         {isQuest && <div className="mt-4"><TransactionForm openOnMount={openGoalSelector} buttonClassName="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-4 py-3.5 text-sm font-black text-slate-950 shadow-lg shadow-emerald-950/30" buttonLabel="目標・今日のタスクを選ぶ" /></div>}
 
@@ -533,11 +540,12 @@ const Home = ({
         )}
       </main>
 
-      {import.meta.env.DEV && <button type="button" onClick={() => addDebugMoney(1000)} className="fixed right-4 top-4 z-40 rounded-lg border border-fuchsia-300/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-black text-fuchsia-100 backdrop-blur" aria-label="デバッグ用に1000コインを追加">DEBUG +1,000</button>}
+      {import.meta.env.DEV && <button type="button" onClick={() => addDebugMoney(1000)} className="fixed right-4 top-[19rem] z-40 rounded-lg border border-fuchsia-300/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-black text-fuchsia-100 backdrop-blur" aria-label="デバッグ用に1000コインを追加">DEBUG +1,000</button>}
       {import.meta.env.DEV && <button type="button" onClick={(event) => enqueueCoinRewardAnimation({ route: captureCoinRewardRoute(event.currentTarget) })} className="fixed right-4 top-16 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="コイン演出をテスト">TEST COIN FX</button>}
       {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect(['strength', 'knowledge', 'wealth'].map((key) => ({ key, from: Number(game[key]) || 0, to: (Number(game[key]) || 0) + 5, amount: 5 })))} className="fixed right-4 top-28 z-[100] rounded-lg border border-sky-200/60 bg-sky-400/20 px-3 py-2 text-xs font-black text-sky-100 backdrop-blur" aria-label="ステータス上昇演出をテスト">TEST STATUS FX</button>}
       {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect([{ key: 'strength', from: 95, to: 105, amount: 10 }], { overallLevelUp: { from: 1, to: 2 } })} className="fixed right-4 top-40 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="レベルアップ演出をテスト">TEST LEVEL UP FX</button>}
       {import.meta.env.DEV && <button type="button" onClick={onStartOnboardingTest} className="fixed right-4 top-52 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur" aria-label="初回起動テストを開始">初回起動テスト</button>}
+      {import.meta.env.DEV && <button type="button" onClick={onTestReminder} className="fixed right-4 top-64 z-[100] rounded-lg border border-emerald-200/60 bg-emerald-400/20 px-3 py-2 text-xs font-black text-emerald-100 backdrop-blur" aria-label="5秒後のリマインダー通知をテスト">TEST REMINDER</button>}
       {levelEffect && <LevelUpEffect effect={levelEffect} />}
       {!isQuest && <footer className="px-5 pb-28 text-center text-xs font-semibold text-slate-400">
         <a
@@ -661,13 +669,98 @@ function ChallengeHub({ onCreate, onRetry }) {
   </main></div>;
 }
 
+function ReminderSettings({ onBack, debugEnabled }) {
+  const [settings, setSettings] = useState(() => getDailyReminderSettings());
+  const [message, setMessage] = useState('');
+  const [testMessage, setTestMessage] = useState('');
+  const [pendingInfo, setPendingInfo] = useState(null);
+  const [testBusy, setTestBusy] = useState(false);
+  const [previewReminder, setPreviewReminder] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
+  const resetPrompt = async () => {
+    if (!debugEnabled) return;
+    try {
+      const result = await resetReminderPromptFlags();
+      setResetMessage(result.status === 'reset' ? '案内の回答フラグをリセットしました。通知がOFFの場合、次回起動時に案内が表示されます。' : 'このビルドでは利用できません。');
+    } catch {
+      setResetMessage('回答フラグをリセットできませんでした。');
+    }
+    setConfirmReset(false);
+  };
+  const refreshPending = async () => {
+    try {
+      const result = await getPendingReminders();
+      setPendingInfo(result.status === 'web' ? '予約一覧はAndroidアプリで確認できます。' : `${result.notifications.length} 件\n${result.notifications.map(({ id, schedule }) => `ID: ${id}\n${JSON.stringify(schedule ?? {}, null, 2)}`).join('\n')}`);
+    } catch {
+      setPendingInfo('予約一覧を取得できませんでした。');
+    }
+  };
+  const testReminder = async () => {
+    if (testBusy) return;
+    setTestBusy(true);
+    try {
+      const result = await scheduleTestReminder();
+      setTestMessage(result.status === 'scheduled' ? 'テスト通知を予約しました。数秒後に届きます（省電力設定により遅れる場合があります）。' : result.status === 'web' ? 'テスト通知はAndroidアプリで利用できます。' : '通知が許可されていません。端末のアプリ設定を確認してください。');
+      await refreshPending();
+    } catch {
+      setTestMessage('テスト通知を予約できませんでした。');
+    } finally {
+      setTestBusy(false);
+    }
+  };
+  const save = async (next) => {
+    setMessage('保存中…');
+    try {
+      const result = await updateDailyReminder(next);
+      setSettings(result.settings);
+      setMessage(result.status === 'permission-denied' ? '通知は許可されませんでした。アプリはそのまま利用できます。' : result.status === 'web' ? 'Web版では通知予約は行いません。' : '保存しました。');
+    } catch {
+      setSettings(getDailyReminderSettings());
+      setMessage('通知設定を保存できませんでした。');
+    }
+  };
+  return <div className="min-h-[100dvh] bg-[#10182b] text-slate-100"><main className="mx-auto w-full max-w-md px-5 pb-28 pt-5">
+    <header className="flex items-center gap-3"><button type="button" onClick={onBack} className="rounded-xl p-2 text-slate-300 hover:bg-white/10" aria-label="ホームへ戻る"><ArrowLeft className="h-5 w-5" /></button><div><p className="text-xs font-black tracking-[.18em] text-amber-300">SETTINGS</p><h1 className="mt-1 text-2xl font-black">設定</h1></div></header>
+    <section className="mt-6 rounded-3xl border border-white/10 bg-slate-900/75 p-5"><div className="flex items-start justify-between gap-4"><div><h2 className="font-black">毎日のリマインダー</h2><p className="mt-2 text-sm font-bold leading-relaxed text-slate-400">無理のないペースで、今日の小さな一歩を思い出せます。</p></div><button type="button" role="switch" aria-checked={settings.enabled} onClick={() => save({ ...settings, enabled: !settings.enabled })} className={`relative h-8 w-14 shrink-0 rounded-full transition ${settings.enabled ? 'bg-amber-300' : 'bg-slate-600'}`}><span className={`absolute top-1 h-6 w-6 rounded-full bg-white transition ${settings.enabled ? 'left-7' : 'left-1'}`} /></button></div>
+      <label className="mt-6 block text-sm font-black">通知時刻<input type="time" value={settings.time} onChange={(event) => { const next = { ...settings, time: event.target.value }; setSettings(next); void save(next); }} className="mt-2 block w-full rounded-xl border border-white/15 bg-slate-800 px-3 py-3 text-base font-bold text-slate-100" /></label>
+      <p className="mt-3 text-xs font-bold leading-relaxed text-slate-500">省電力機能の影響により、通知は設定時刻より遅れて届く場合があります。</p>{message && <p className="mt-4 rounded-xl bg-white/5 p-3 text-sm font-bold text-slate-300" role="status">{message}</p>}
+    </section>
+    {debugEnabled && <section className="mt-5 rounded-3xl border border-emerald-300/20 bg-slate-900/75 p-5"><p className="text-xs font-black tracking-[.18em] text-emerald-300">DEBUG</p><button type="button" onClick={testReminder} disabled={testBusy} className="mt-3 w-full rounded-xl border border-emerald-300/50 bg-emerald-400/15 px-4 py-3 text-sm font-black text-emerald-100 disabled:opacity-50">TEST REMINDER</button>{testMessage && <p className="mt-3 text-sm font-bold leading-relaxed text-slate-300" role="status">{testMessage}</p>}<button type="button" onClick={refreshPending} className="mt-3 w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-black text-slate-200">予約一覧を更新</button>{pendingInfo !== null && <pre className="mt-3 overflow-x-auto whitespace-pre-wrap rounded-xl bg-slate-950/60 p-3 text-xs text-slate-300" role="status">{pendingInfo}</pre>}<button type="button" onClick={() => setPreviewReminder(true)} className="mt-3 w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-black text-slate-200">リマインダー案内テスト</button><p className="mt-2 text-xs text-slate-400">テスト表示では、どちらを選んでも通知設定や回答は保存されません。</p><button type="button" onClick={() => { setConfirmReset(true); setResetMessage(''); }} className="mt-3 w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-black text-slate-200">案内回答フラグをリセット</button>{confirmReset && <div className="mt-3 rounded-xl border border-amber-300/30 bg-amber-400/10 p-3" role="group" aria-label="案内回答フラグのリセット確認"><p className="text-sm font-bold text-amber-100">案内の表示・回答フラグをリセットしますか？通知設定や予約は変更されません。</p><div className="mt-3 flex gap-2"><button type="button" onClick={resetPrompt} className="flex-1 rounded-lg bg-amber-300 px-3 py-2 text-sm font-black text-slate-950">リセットする</button><button type="button" onClick={() => setConfirmReset(false)} className="flex-1 rounded-lg border border-white/20 px-3 py-2 text-sm font-bold text-slate-200">キャンセル</button></div></div>}{resetMessage && <p className="mt-3 text-sm font-bold text-slate-300" role="status">{resetMessage}</p>}</section>}
+    {debugEnabled && previewReminder && <ReminderEducation onEnable={async () => setPreviewReminder(false)} onLater={() => setPreviewReminder(false)} />}
+  </main></div>;
+}
+
+function ReminderEducation({ onEnable, onLater }) {
+  const [time, setTime] = useState(() => getDailyReminderSettings().time);
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    if (busy || !time) return;
+    setBusy(true);
+    await onEnable(time);
+    setBusy(false);
+  };
+  return <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-slate-950/80 px-5 py-8 text-slate-100" role="dialog" aria-modal="true" aria-labelledby="reminder-prompt-title" aria-describedby="reminder-prompt-description"><section className="w-full max-w-md rounded-[2rem] border border-amber-300/25 bg-[#10182b] p-6 shadow-2xl"><p className="text-xs font-black tracking-[.2em] text-amber-300">DAILY REMINDER</p><h1 id="reminder-prompt-title" className="mt-3 text-2xl font-black">毎日の一歩を、忘れずに。</h1><p id="reminder-prompt-description" className="mt-4 text-sm font-bold leading-relaxed text-slate-300">理想の自分に近づくために、毎日のクエストを通知でお知らせします。</p><label className="mt-6 block text-sm font-black">通知時刻<input type="time" value={time} onChange={(event) => setTime(event.target.value)} disabled={busy} className="mt-2 block w-full rounded-xl border border-white/15 bg-slate-800 px-3 py-3 text-base font-bold text-slate-100" /></label><button type="button" onClick={submit} disabled={busy || !time} className="mt-7 w-full rounded-2xl bg-amber-300 py-4 font-black text-slate-950 disabled:opacity-60">リマインダーを設定する</button><button type="button" onClick={onLater} disabled={busy} className="mt-3 w-full rounded-2xl border border-white/15 py-3 text-sm font-black text-slate-200 disabled:opacity-60">今は設定しない</button></section></div>;
+}
+
 function AppContent() {
   const { profile, challenges } = useFinance();
   const [completedNow, setCompletedNow] = useState(false);
+  const [showReminderEducation, setShowReminderEducation] = useState(() => Boolean(profile) && shouldShowReminderPrompt(getDailyReminderSettings()));
+  const [reminderMessage, setReminderMessage] = useState('');
   const [isOnboardingTest, setIsOnboardingTest] = useState(false);
   const [screen, setScreen] = useState('home');
+  const [debugEnabled, setDebugEnabled] = useState(false);
   const [retryChallengeId, setRetryChallengeId] = useState(null);
   useEffect(() => { preloadAudio(); }, []);
+  useEffect(() => { if (showReminderEducation) markReminderPromptShown(); }, [showReminderEducation]);
+  useEffect(() => { let active = true; void isDebugBuild().then((enabled) => { if (active) setDebugEnabled(enabled); }); return () => { active = false; }; }, []);
+  useEffect(() => { void restoreDailyReminder(); }, []);
+  useEffect(() => {
+    let remove = () => {};
+    void addReminderTapListener(() => setScreen('home')).then((cleanup) => { remove = cleanup; });
+    return () => remove();
+  }, []);
   useEffect(() => {
     if (screen !== 'shop') void playBGM('home');
   }, [screen]);
@@ -676,7 +769,7 @@ function AppContent() {
   };
   const retrySource = challenges.find((challenge) => challenge.id === retryChallengeId) ?? null;
   if (isOnboardingTest) return <><Onboarding temporary onComplete={() => setIsOnboardingTest(false)} /><button type="button" onClick={() => setIsOnboardingTest(false)} className="fixed right-4 top-4 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur">初回起動テストを終了</button></>;
-  if (!profile && !completedNow) return <Onboarding onComplete={() => setCompletedNow(true)} />;
+  if (!profile && !completedNow) return <Onboarding onComplete={() => { setCompletedNow(true); if (shouldShowReminderPrompt(getDailyReminderSettings())) setShowReminderEducation(true); }} />;
 
   let page;
   if (screen === 'challenge-create') page = <ChallengeCreator onBack={() => setScreen('challenge')} />;
@@ -684,16 +777,18 @@ function AppContent() {
   else if (screen === 'quest') page = <QuestScreen onClose={() => navigate('home')} />;
   else if (screen === 'growth') page = <GrowthHistory onBack={() => navigate('home')} />;
   else if (screen === 'shop') page = <Shop onBack={() => navigate('home')} />;
+  else if (screen === 'settings') page = <ReminderSettings onBack={() => navigate('home')} debugEnabled={debugEnabled} />;
   else if (screen === 'challenge') page = <ChallengeHub onCreate={() => setScreen('challenge-create')} onRetry={(challenge) => { setRetryChallengeId(challenge.id); setScreen('challenge-retry'); }} />;
   else page = <Home
     section={screen}
     openGoalSelector={false}
     onNavigate={navigate}
     onStartOnboardingTest={() => setIsOnboardingTest(true)}
+    onTestReminder={() => { void scheduleTestReminder(); }}
     onOpenShop={() => navigate('shop')}
     onOpenChallenges={() => navigate('challenge-create')}
     onOpenHistory={() => navigate('growth')}
   />;
 
-  return <div className="app-shell">{page}<BottomNavigation active={screen === 'challenge-create' || screen === 'challenge-retry' ? 'challenge' : screen} onChange={navigate} /></div>;
+  return <div className="app-shell">{page}<BottomNavigation active={screen === 'challenge-create' || screen === 'challenge-retry' ? 'challenge' : screen} onChange={navigate} />{reminderMessage && <div role="status" className="fixed bottom-24 left-4 right-4 z-[150] mx-auto max-w-md rounded-2xl border border-amber-300/25 bg-slate-900 p-4 text-sm font-bold text-slate-100 shadow-xl"><p>{reminderMessage}</p><button type="button" onClick={() => setReminderMessage('')} className="mt-2 text-amber-300">閉じる</button></div>}{showReminderEducation && <ReminderEducation onEnable={async (time) => { try { const result = await updateDailyReminder({ enabled: true, time }); if (result.status === 'permission-denied') setReminderMessage('通知は許可されませんでした。アプリはそのまま利用できます。'); else if (result.status === 'web') setReminderMessage('Web版ではリマインダー通知を利用できません。'); } catch { setReminderMessage('リマインダーを設定できませんでした。あとから設定画面でお試しください。'); } finally { setShowReminderEducation(false); } }} onLater={() => { markReminderPromptAnswered(); setShowReminderEducation(false); }} />}</div>;
 }

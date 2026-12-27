@@ -652,10 +652,10 @@ export const FinanceProvider = ({ children }) => {
   };
 
   // 開発中の購入・配置確認専用。本番UIからは公開しない。
-  const addDebugMoney = (amount = 1000) => {
+  const addDebugMoney = import.meta.env.DEV ? (amount = 1000) => {
     const money = Math.max(0, Number(gameRef.current.money) || 0) + amount;
     commitGame({ ...gameRef.current, money });
-  };
+  } : undefined;
 
   // 所持家具を部屋へ配置する窓口。
   const placeOwnedFurniture = (furnitureId, position) => {
@@ -787,7 +787,7 @@ export const FinanceProvider = ({ children }) => {
   } : undefined;
 
   return (
-    <GoalContext.Provider value={{ activeGoal, game, profile, challenges, challengeCompletions, challengeRewardClaims, setProfile, selectGoal, startOnboardingGoal, completeTask, buyFurniture, buyProduct, toggleFavoriteProduct, addDebugMoney, placeOwnedFurniture, movePlacedFurniture, saveFurniturePlacement, removePlacedFurniture, startChallenge, cancelChallenge, retryChallenge, recordChallengeActivity, refreshChallengeStatuses, ...(import.meta.env.DEV ? { debugCompleteChallenge } : {}) }}>
+    <GoalContext.Provider value={{ activeGoal, game, profile, challenges, challengeCompletions, challengeRewardClaims, setProfile, selectGoal, startOnboardingGoal, completeTask, buyFurniture, buyProduct, toggleFavoriteProduct, placeOwnedFurniture, movePlacedFurniture, saveFurniturePlacement, removePlacedFurniture, startChallenge, cancelChallenge, retryChallenge, recordChallengeActivity, refreshChallengeStatuses, ...(import.meta.env.DEV ? { addDebugMoney, debugCompleteChallenge } : {}) }}>
       {children}
     </GoalContext.Provider>
   );
