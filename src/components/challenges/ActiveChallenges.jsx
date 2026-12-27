@@ -40,7 +40,7 @@ function Reward({ reward, prefix = '' }) {
 function ChallengeCard({ challenge, completions, onCompleted, onRequestCancel }) {
   const finance = useFinance();
   const { recordChallengeActivity } = finance;
-  const debugCompleteChallenge = import.meta.env.DEV ? finance.debugCompleteChallenge : undefined;
+  const { debugEnabled, debugCompleteChallenge } = finance;
   const [value, setValue] = useState('');
   const [result, setResult] = useState(null);
   const [pending, setPending] = useState(false);
@@ -68,7 +68,7 @@ function ChallengeCard({ challenge, completions, onCompleted, onRequestCancel })
   };
 
   const debugComplete = () => {
-    if (!import.meta.env.DEV || !debugCompleteChallenge || debugPendingRef.current) return;
+    if (!debugEnabled || !debugCompleteChallenge || debugPendingRef.current) return;
     debugPendingRef.current = true;
     const response = debugCompleteChallenge(challenge.id);
     debugPendingRef.current = false;
@@ -99,7 +99,7 @@ function ChallengeCard({ challenge, completions, onCompleted, onRequestCancel })
         <div className="mt-4 flex gap-2"><input inputMode="numeric" value={value} onChange={(event) => setValue(event.target.value)} placeholder={`例: 20 ${unitLabels[challenge.unit] ?? ''}`} className="min-w-0 flex-1 rounded-2xl border border-white/15 bg-slate-800 px-4 py-3 font-bold outline-none focus:border-amber-300" /><button type="button" disabled={!value || pending} onClick={() => submit(value)} className="shrink-0 rounded-2xl bg-amber-300 px-4 py-3 font-black text-slate-950 disabled:bg-slate-700 disabled:text-slate-400">記録する</button></div>
       )}
       {result && <div className={`mt-3 rounded-2xl px-3 py-2 text-sm font-bold ${result.error ? 'bg-rose-400/10 text-rose-100' : 'bg-emerald-400/10 text-emerald-100'}`}>{result.error ? result.error : <><span>今回: +{result.normal?.coinsEarned ?? 0}コイン / ステータス+{result.normal?.statusEarned ?? 0}</span>{result.completion && <span className="ml-2 text-amber-200"><Sparkles className="inline h-4 w-4" />達成報酬を付与しました</span>}</>}</div>}
-      {import.meta.env.DEV && typeof debugCompleteChallenge === 'function' && <button type="button" onClick={debugComplete} className="mt-3 w-full rounded-xl border border-fuchsia-300/50 bg-fuchsia-500/15 py-2 text-xs font-black text-fuchsia-100">開発用：即達成</button>}
+      {debugEnabled && typeof debugCompleteChallenge === 'function' && <button type="button" onClick={debugComplete} className="mt-3 w-full rounded-xl border border-fuchsia-300/50 bg-fuchsia-500/15 py-2 text-xs font-black text-fuchsia-100">開発用：即達成</button>}
       <div className="mt-4 border-t border-white/10 pt-3 text-right"><button type="button" onClick={() => onRequestCancel(challenge)} className="rounded-xl px-3 py-2 text-xs font-bold text-slate-400 hover:bg-rose-400/10 hover:text-rose-200">中断する</button></div>
     </article>
   );

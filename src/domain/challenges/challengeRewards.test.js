@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { findChallengeTemplate } from './challengeCatalog.js';
 import { startChallenge } from './challengeManagement.js';
 import { applyChallengeActivityReward, claimChallengeCompletionReward, completeAndClaimChallengeReward, reconcileChallengeRewardClaims } from './challengeRewards.js';
+import { STATUS_MAX } from '../game/gameProgress.js';
+import { getLevelUp } from '../game/levelProgress.js';
 
 const now = new Date('2026-10-14T12:00:00');
 const moneyReward = (goalId) => ({ type: 'coins', amount: ({ easy: 50, normal: 150, hard: 300 })[findChallengeTemplate(goalId).difficulty] });
@@ -21,14 +23,25 @@ test('normal activity reward pays 50 coins and category status once per goal per
   assert.equal(tomorrow.game.money, 100);
 });
 
-test('normal activity status reward respects the 100 cap and survives another challenge id', () => {
+test('normal activity status accumulates through the level threshold and is not duplicated for another challenge id', () => {
   const challenge = makeChallenge('study-pages');
   const first = applyChallengeActivityReward({ money: 0, knowledge: 98 }, challenge, [], completion(challenge, 'a'));
-  assert.equal(first.game.knowledge, 100);
+  assert.equal(first.game.knowledge, 103);
+  assert.equal(first.completion.statusEarned, 5);
+  assert.deepEqual(getLevelUp(98, first.game.knowledge), { from: 1, to: 2 });
   const retry = { ...challenge, id: 'retry-id' };
   const retryReward = applyChallengeActivityReward(first.game, retry, [first.completion], completion(retry, 'b'));
   assert.equal(retryReward.game.money, 50);
+  assert.equal(retryReward.game.knowledge, 103);
   assert.equal(retryReward.completion.coinsEarned, 0);
+  assert.equal(retryReward.completion.statusEarned, 0);
+});
+
+test('normal activity status reward respects the numeric safety limit', () => {
+  const challenge = makeChallenge('study-pages');
+  const result = applyChallengeActivityReward({ money: 0, knowledge: STATUS_MAX - 2 }, challenge, [], completion(challenge, 'a'));
+  assert.equal(result.game.knowledge, STATUS_MAX);
+  assert.equal(result.completion.statusEarned, 2);
 });
 
 test('coin completion reward is claimed once and never grants furniture', () => {

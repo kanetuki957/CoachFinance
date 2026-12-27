@@ -45,7 +45,6 @@ import { getFootprintMarkerPolygons, getFurnitureScreenAnchor, screenToGrid } fr
 import { getDepthOrder } from './domain/room/depthOrder';
 import { getFurnitureImageLayout, getFurnitureVisualStyle, PREVIEW_FURNITURE_VISUAL_LIFT_Y } from './domain/room/furnitureImageLayout';
 import { addReminderTapListener, getDailyReminderSettings, getPendingReminders, markReminderPromptAnswered, markReminderPromptShown, resetReminderPromptFlags, restoreDailyReminder, scheduleTestReminder, shouldShowReminderPrompt, updateDailyReminder } from './notifications/dailyReminder';
-import { isDebugBuild } from './notifications/debugBuild';
 import companionRoom from './assets/rooms/companion-room.png';
 import companionCharacter from './assets/characters/ChatGPT Image 2026年8月15日 10_43_54 (1).png';
 
@@ -69,6 +68,7 @@ const PRIVACY_POLICY_URL = 'https://coach-finance-sooty.vercel.app/privacy-polic
 const shouldLoadWebAnalytics = !Capacitor.isNativePlatform();
 
 const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPlacementMove, onEditFurniture, overallLevelEffect }) => {
+  const { debugEnabled } = useFinance();
   const roomRef = useRef(null);
   const drag = useRef(null);
   const [imageOffsetOverride, setImageOffsetOverride] = useState(null);
@@ -78,7 +78,7 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
     ? imageOffsetOverride
     : placement?.product.imageOffset;
   const updatePreviewImageOffset = (axis, value) => {
-    if (!placement) return;
+    if (!debugEnabled || !placement) return;
     const currentOffset = previewImageOffset ?? { x: 0, y: 0 };
     setImageOffsetOverride({
       productId: placement.product.id,
@@ -88,6 +88,7 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
     setImageSettingsCopyStatus('');
   };
   const copyPreviewImageSettings = async () => {
+    if (!debugEnabled) return;
     if (!placement || !navigator.clipboard?.writeText) {
       setImageSettingsCopyStatus('コピーできません');
       return;
@@ -127,7 +128,7 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
     drag.current = null;
   };
   useEffect(() => {
-    if (!import.meta.env.DEV || !placement) return;
+    if (!debugEnabled || !placement) return;
     const footprint = getGridFootprint(placement.product, placement.orientation);
     console.debug('Furniture placement diagnostics', {
       ...getFurniturePlacementDiagnostics(placedFurniture, placement.product.id, placement.gridX, placement.gridY, placement.orientation, placement.instanceId),
@@ -136,7 +137,7 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
       imageAnchor: placement.product.imageAnchor,
       markerFootprint: { gridWidth: footprint.gridWidth, gridHeight: footprint.gridHeight },
     });
-  }, [placedFurniture, placement, previewImageOffset]);
+  }, [debugEnabled, placedFurniture, placement, previewImageOffset]);
   const companionDepth = getDepthOrder({ floorContact: { x: COMPANION_POSITION.left, y: 100 - COMPANION_POSITION.bottom } });
   return (
   <div
@@ -162,7 +163,7 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
       return <>
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ zIndex: 2500 }}>
           {footprintMarkers.map((points, index) => <polygon key={index} points={points} fill={available ? 'rgba(125,211,252,.32)' : 'rgba(251,113,133,.40)'} stroke={available ? 'rgba(186,230,253,.60)' : 'rgba(251,113,133,.85)'} strokeWidth="0.35" />)}
-          {import.meta.env.DEV && <>
+          {debugEnabled && <>
             <line x1={logicalAnchor.x} y1={logicalAnchor.y} x2={screenAnchor.x} y2={screenAnchor.y} stroke="#facc15" strokeWidth="0.35" strokeDasharray="0.8 0.6" />
             <circle cx={logicalAnchor.x} cy={logicalAnchor.y} r="1.05" fill="#f8fafc" stroke="#0f172a" strokeWidth="0.25" />
             {showLogicalAnchor && <circle cx={logicalAnchor.x} cy={logicalAnchor.y} r="0.55" fill="#22d3ee" stroke="#0f172a" strokeWidth="0.2" />}
@@ -174,7 +175,7 @@ const Companion = ({ isComplete, progress, placedFurniture = [], placement, onPl
           {isProductImagePath(footprint.image) && <img src={footprint.image} alt="" className="h-full w-full object-contain opacity-80" />}
         </div>
     </div>
-        {import.meta.env.DEV && <div className="absolute right-2 top-2 z-[3500] w-36 rounded border border-cyan-200/40 bg-slate-950/85 p-2 text-[9px] text-slate-100 shadow-lg backdrop-blur">
+        {debugEnabled && <div className="absolute right-2 top-2 z-[3500] w-36 rounded border border-cyan-200/40 bg-slate-950/85 p-2 text-[9px] text-slate-100 shadow-lg backdrop-blur">
           <p className="mb-1 font-bold tracking-wide text-cyan-200">IMAGE ALIGN</p>
           <p className="mb-1 text-[8px] text-slate-300">白: フットプリント中心 / 黄: 画像接地点</p>
           <p className="mb-1 font-mono text-[8px] text-amber-200">Δ X {imageAlignmentDelta.x.toFixed(1)} / Y {imageAlignmentDelta.y.toFixed(1)}</p>
@@ -253,7 +254,7 @@ const Home = ({
   onOpenChallenges = () => {},
   onOpenHistory = () => {},
 }) => {
-  const { activeGoal, completeTask, game, addDebugMoney, placeOwnedFurniture, saveFurniturePlacement, removePlacedFurniture } = useFinance();
+  const { activeGoal, completeTask, game, debugEnabled, addDebugMoney, placeOwnedFurniture, saveFurniturePlacement, removePlacedFurniture } = useFinance();
   const [isMemoOpen, setIsMemoOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [memo, setMemo] = useState('');
@@ -316,11 +317,11 @@ const Home = ({
     const target = centerOf(coinTargetRef.current);
     const isValidPoint = (point) => Number.isFinite(point?.x) && Number.isFinite(point?.y);
     if (!isValidPoint(source) || !isValidPoint(target)) {
-      if (import.meta.env.DEV) console.warn('[coin-reward] route rejected: invalid coordinates', { source, target });
+      if (debugEnabled) console.warn('[coin-reward] route rejected: invalid coordinates', { source, target });
       return null;
     }
     return { source, target };
-  }, []);
+  }, [debugEnabled]);
   const enqueueCoinRewardAnimation = useCallback(({ route, reward = 0, taskId = 'debug' }) => {
     if (!route) return false;
     const moneyBefore = Number(game.money ?? 0);
@@ -328,10 +329,10 @@ const Home = ({
       id: `${taskId}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       tier: 'normal', ...route, fromMoney: moneyBefore, toMoney: moneyBefore + reward,
     };
-    if (import.meta.env.DEV) console.debug('[coin-reward] queued', entry);
+    if (debugEnabled) console.debug('[coin-reward] queued', entry);
     setCoinRewardQueue((queue) => [...queue, entry]);
     return true;
-  }, [game.money]);
+  }, [debugEnabled, game.money]);
   const isQuest = section === 'quest';
 
   const dayNumber = activeGoal ? getDayNumber(activeGoal.startedOn) : 1;
@@ -372,7 +373,7 @@ const Home = ({
       completion.statusChanges.forEach((change) => { afterGame[change.key] = change.to; });
       enqueueStatusEffect(completion.statusChanges, { overallLevelUp: getLevelUp(getTotalStatus(beforeGame), getTotalStatus(afterGame)) });
       const moneyReward = Math.max(0, Number(completion.reward.moneyReward) || 0);
-      if (import.meta.env.DEV) console.debug('[coin-reward] task reward confirmed', { taskId: selectedTask.id, moneyReward });
+      if (debugEnabled) console.debug('[coin-reward] task reward confirmed', { taskId: selectedTask.id, moneyReward });
       if (moneyReward) enqueueCoinRewardAnimation({ route, reward: moneyReward, taskId: selectedTask.id });
     }
     setIsMemoOpen(false);
@@ -540,12 +541,12 @@ const Home = ({
         )}
       </main>
 
-      {import.meta.env.DEV && <button type="button" onClick={() => addDebugMoney(1000)} className="fixed right-4 top-[19rem] z-40 rounded-lg border border-fuchsia-300/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-black text-fuchsia-100 backdrop-blur" aria-label="デバッグ用に1000コインを追加">DEBUG +1,000</button>}
-      {import.meta.env.DEV && <button type="button" onClick={(event) => enqueueCoinRewardAnimation({ route: captureCoinRewardRoute(event.currentTarget) })} className="fixed right-4 top-16 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="コイン演出をテスト">TEST COIN FX</button>}
-      {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect(['strength', 'knowledge', 'wealth'].map((key) => ({ key, from: Number(game[key]) || 0, to: (Number(game[key]) || 0) + 5, amount: 5 })))} className="fixed right-4 top-28 z-[100] rounded-lg border border-sky-200/60 bg-sky-400/20 px-3 py-2 text-xs font-black text-sky-100 backdrop-blur" aria-label="ステータス上昇演出をテスト">TEST STATUS FX</button>}
-      {import.meta.env.DEV && <button type="button" onClick={() => enqueueStatusEffect([{ key: 'strength', from: 95, to: 105, amount: 10 }], { overallLevelUp: { from: 1, to: 2 } })} className="fixed right-4 top-40 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="レベルアップ演出をテスト">TEST LEVEL UP FX</button>}
-      {import.meta.env.DEV && <button type="button" onClick={onStartOnboardingTest} className="fixed right-4 top-52 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur" aria-label="初回起動テストを開始">初回起動テスト</button>}
-      {import.meta.env.DEV && <button type="button" onClick={onTestReminder} className="fixed right-4 top-64 z-[100] rounded-lg border border-emerald-200/60 bg-emerald-400/20 px-3 py-2 text-xs font-black text-emerald-100 backdrop-blur" aria-label="5秒後のリマインダー通知をテスト">TEST REMINDER</button>}
+      {debugEnabled && <button type="button" onClick={() => { if (debugEnabled) addDebugMoney?.(1000); }} className="fixed right-4 top-[19rem] z-40 rounded-lg border border-fuchsia-300/50 bg-fuchsia-500/20 px-3 py-2 text-xs font-black text-fuchsia-100 backdrop-blur" aria-label="デバッグ用に1000コインを追加">DEBUG +1,000</button>}
+      {debugEnabled && <button type="button" onClick={(event) => { if (debugEnabled) enqueueCoinRewardAnimation({ route: captureCoinRewardRoute(event.currentTarget) }); }} className="fixed right-4 top-16 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="コイン演出をテスト">TEST COIN FX</button>}
+      {debugEnabled && <button type="button" onClick={() => { if (debugEnabled) enqueueStatusEffect(['strength', 'knowledge', 'wealth'].map((key) => ({ key, from: Number(game[key]) || 0, to: (Number(game[key]) || 0) + 5, amount: 5 }))); }} className="fixed right-4 top-28 z-[100] rounded-lg border border-sky-200/60 bg-sky-400/20 px-3 py-2 text-xs font-black text-sky-100 backdrop-blur" aria-label="ステータス上昇演出をテスト">TEST STATUS FX</button>}
+      {debugEnabled && <button type="button" onClick={() => { if (debugEnabled) enqueueStatusEffect([{ key: 'strength', from: 95, to: 105, amount: 10 }], { overallLevelUp: { from: 1, to: 2 } }); }} className="fixed right-4 top-40 z-[100] rounded-lg border border-amber-200/60 bg-amber-400/20 px-3 py-2 text-xs font-black text-amber-100 backdrop-blur" aria-label="レベルアップ演出をテスト">TEST LEVEL UP FX</button>}
+      {debugEnabled && <button type="button" onClick={onStartOnboardingTest} className="fixed right-4 top-52 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur" aria-label="初回起動テストを開始">初回起動テスト</button>}
+      {debugEnabled && <button type="button" onClick={onTestReminder} className="fixed right-4 top-64 z-[100] rounded-lg border border-emerald-200/60 bg-emerald-400/20 px-3 py-2 text-xs font-black text-emerald-100 backdrop-blur" aria-label="5秒後のリマインダー通知をテスト">TEST REMINDER</button>}
       {levelEffect && <LevelUpEffect effect={levelEffect} />}
       {!isQuest && <footer className="px-5 pb-28 text-center text-xs font-semibold text-slate-400">
         <a
@@ -605,6 +606,7 @@ const Home = ({
         </div>
       </nav>}
       <CoinRewardAnimation
+        debugEnabled={debugEnabled}
         event={coinRewardQueue[0]}
         onDisplayMoney={setDisplayMoney}
         onFinish={finishCoinAnimation}
@@ -744,17 +746,15 @@ function ReminderEducation({ onEnable, onLater }) {
 }
 
 function AppContent() {
-  const { profile, challenges } = useFinance();
+  const { profile, challenges, debugEnabled } = useFinance();
   const [completedNow, setCompletedNow] = useState(false);
   const [showReminderEducation, setShowReminderEducation] = useState(() => Boolean(profile) && shouldShowReminderPrompt(getDailyReminderSettings()));
   const [reminderMessage, setReminderMessage] = useState('');
   const [isOnboardingTest, setIsOnboardingTest] = useState(false);
   const [screen, setScreen] = useState('home');
-  const [debugEnabled, setDebugEnabled] = useState(false);
   const [retryChallengeId, setRetryChallengeId] = useState(null);
   useEffect(() => { preloadAudio(); }, []);
   useEffect(() => { if (showReminderEducation) markReminderPromptShown(); }, [showReminderEducation]);
-  useEffect(() => { let active = true; void isDebugBuild().then((enabled) => { if (active) setDebugEnabled(enabled); }); return () => { active = false; }; }, []);
   useEffect(() => { void restoreDailyReminder(); }, []);
   useEffect(() => {
     let remove = () => {};
@@ -768,7 +768,7 @@ function AppContent() {
     setScreen(nextScreen);
   };
   const retrySource = challenges.find((challenge) => challenge.id === retryChallengeId) ?? null;
-  if (isOnboardingTest) return <><Onboarding temporary onComplete={() => setIsOnboardingTest(false)} /><button type="button" onClick={() => setIsOnboardingTest(false)} className="fixed right-4 top-4 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur">初回起動テストを終了</button></>;
+  if (debugEnabled && isOnboardingTest) return <><Onboarding temporary onComplete={() => setIsOnboardingTest(false)} /><button type="button" onClick={() => setIsOnboardingTest(false)} className="fixed right-4 top-4 z-[100] rounded-lg border border-violet-200/60 bg-violet-400/20 px-3 py-2 text-xs font-black text-violet-100 backdrop-blur">初回起動テストを終了</button></>;
   if (!profile && !completedNow) return <Onboarding onComplete={() => { setCompletedNow(true); if (shouldShowReminderPrompt(getDailyReminderSettings())) setShowReminderEducation(true); }} />;
 
   let page;
@@ -783,8 +783,8 @@ function AppContent() {
     section={screen}
     openGoalSelector={false}
     onNavigate={navigate}
-    onStartOnboardingTest={() => setIsOnboardingTest(true)}
-    onTestReminder={() => { void scheduleTestReminder(); }}
+    onStartOnboardingTest={() => { if (debugEnabled) setIsOnboardingTest(true); }}
+    onTestReminder={() => { if (debugEnabled) void scheduleTestReminder(); }}
     onOpenShop={() => navigate('shop')}
     onOpenChallenges={() => navigate('challenge-create')}
     onOpenHistory={() => navigate('growth')}

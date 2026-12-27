@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { isDebugBuild } from '../notifications/debugBuild';
 import { completeTaskInGoal, normalizeTaskPlan } from '../domain/tasks/taskPlan';
 import { applyTaskCompletionReward, normalizeGameState } from '../domain/game/gameProgress';
 import { placeFurniture, purchaseFurniture, removeFurniture, updateFurniturePlacement, updateFurniturePosition } from '../domain/furniture/furnitureInventory';
@@ -436,6 +437,15 @@ export const getGoalTaskPlan = (goal) => {
 };
 
 export const FinanceProvider = ({ children }) => {
+  const [debugEnabled, setDebugEnabled] = useState(false);
+  const debugEnabledRef = useRef(false);
+  useEffect(() => {
+    let active = true;
+    void isDebugBuild().then((enabled) => {
+      if (active) { debugEnabledRef.current = enabled; setDebugEnabled(enabled); }
+    }).catch(() => { if (active) { debugEnabledRef.current = false; setDebugEnabled(false); } });
+    return () => { active = false; debugEnabledRef.current = false; };
+  }, []);
   const [profile, setProfile] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEY))?.profile ?? null;
@@ -652,10 +662,11 @@ export const FinanceProvider = ({ children }) => {
   };
 
   // 開発中の購入・配置確認専用。本番UIからは公開しない。
-  const addDebugMoney = import.meta.env.DEV ? (amount = 1000) => {
+  const addDebugMoney = (amount = 1000) => {
+    if (!debugEnabledRef.current) return;
     const money = Math.max(0, Number(gameRef.current.money) || 0) + amount;
     commitGame({ ...gameRef.current, money });
-  } : undefined;
+  };
 
   // 所持家具を部屋へ配置する窓口。
   const placeOwnedFurniture = (furnitureId, position) => {
@@ -758,7 +769,8 @@ export const FinanceProvider = ({ children }) => {
 
   // Deliberately not exposed in production. It creates no activity records and
   // therefore cannot award the daily activity coin/status reward.
-  const debugCompleteChallenge = import.meta.env.DEV ? (challengeId, now = new Date()) => {
+  const debugCompleteChallenge = (challengeId, now = new Date()) => {
+    if (!debugEnabledRef.current) return { ok: false, reason: 'unavailable' };
     const current = challengesRef.current.find((challenge) => challenge.id === challengeId);
     const completed = completeAndClaimChallengeReward(
       gameRef.current,
@@ -784,10 +796,10 @@ export const FinanceProvider = ({ children }) => {
       normalReward: { coinsEarned: 0, statusEarned: 0 },
       debug: true,
     };
-  } : undefined;
+  };
 
   return (
-    <GoalContext.Provider value={{ activeGoal, game, profile, challenges, challengeCompletions, challengeRewardClaims, setProfile, selectGoal, startOnboardingGoal, completeTask, buyFurniture, buyProduct, toggleFavoriteProduct, placeOwnedFurniture, movePlacedFurniture, saveFurniturePlacement, removePlacedFurniture, startChallenge, cancelChallenge, retryChallenge, recordChallengeActivity, refreshChallengeStatuses, ...(import.meta.env.DEV ? { addDebugMoney, debugCompleteChallenge } : {}) }}>
+    <GoalContext.Provider value={{ activeGoal, game, profile, challenges, challengeCompletions, challengeRewardClaims, debugEnabled, setProfile, selectGoal, startOnboardingGoal, completeTask, buyFurniture, buyProduct, toggleFavoriteProduct, placeOwnedFurniture, movePlacedFurniture, saveFurniturePlacement, removePlacedFurniture, startChallenge, cancelChallenge, retryChallenge, recordChallengeActivity, refreshChallengeStatuses, ...(debugEnabled ? { addDebugMoney, debugCompleteChallenge } : {}) }}>
       {children}
     </GoalContext.Provider>
   );

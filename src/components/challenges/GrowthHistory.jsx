@@ -55,7 +55,7 @@ function Detail({ detail, onBack }) {
 }
 
 export function GrowthHistory({ onBack }) {
-  const { challenges, challengeCompletions, challengeRewardClaims } = useFinance();
+  const { challenges, challengeCompletions, challengeRewardClaims, debugEnabled } = useFinance();
   const [status, setStatus] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
   const [page, setPage] = useState(0);
@@ -63,7 +63,7 @@ export function GrowthHistory({ onBack }) {
   const summary = useMemo(() => getChallengeSummary(challenges, challengeCompletions, challengeRewardClaims), [challenges, challengeCompletions, challengeRewardClaims]);
   const categories = useMemo(() => getCategoryStatistics(challenges, challengeCompletions), [challenges, challengeCompletions]);
   const activity = useMemo(() => getDailyActivity(challenges, challengeCompletions), [challenges, challengeCompletions]);
-  const history = useMemo(() => getChallengeHistory(challenges, challengeCompletions, challengeRewardClaims, { status, includeDebug: import.meta.env.DEV }), [challenges, challengeCompletions, challengeRewardClaims, status]);
+  const history = useMemo(() => getChallengeHistory(challenges, challengeCompletions, challengeRewardClaims, { status, includeDebug: debugEnabled }), [challenges, challengeCompletions, challengeRewardClaims, status, debugEnabled]);
   const detail = selectedId ? getChallengeHistoryDetail(selectedId, challenges, challengeCompletions, challengeRewardClaims) : null;
   const tabs = ['これまでの成長', 'カテゴリー別の成長', '行動の積み重ね', 'これまでの挑戦'];
   const goToPage = (index) => {

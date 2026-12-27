@@ -4,8 +4,8 @@ import { createPortal } from 'react-dom';
 // Future tiers can add a preset without changing reward persistence or callers.
 export const COIN_REWARD_PRESETS = { normal: { coinCount: 12, duration: 1300, particleCount: 18 } };
 const between = (min, max) => min + Math.random() * (max - min);
-const trace = (stage, detail) => {
-  if (import.meta.env.DEV) console.debug(`[coin-reward] ${stage}`, detail);
+const trace = (enabled, stage, detail) => {
+  if (enabled) console.debug(`[coin-reward] ${stage}`, detail);
 };
 
 const usePrefersReducedMotion = () => {
@@ -36,7 +36,7 @@ const createCoins = (count, source, target) => Array.from({ length: count }, (_,
 });
 
 /** Visual-only. The caller commits the reward before supplying `event`. */
-export const CoinRewardAnimation = ({ event, onDisplayMoney, onFinish }) => {
+export const CoinRewardAnimation = ({ event, onDisplayMoney, onFinish, debugEnabled = false }) => {
   const prefersReducedMotion = usePrefersReducedMotion();
   const normalPreset = COIN_REWARD_PRESETS[event?.tier ?? 'normal'] ?? COIN_REWARD_PRESETS.normal;
   const preset = prefersReducedMotion ? { ...normalPreset, coinCount: 1, particleCount: 0, duration: 250 } : normalPreset;
@@ -50,22 +50,22 @@ export const CoinRewardAnimation = ({ event, onDisplayMoney, onFinish }) => {
       onDisplayMoney(Math.round(event.fromMoney + (event.toMoney - event.fromMoney) * (1 - Math.pow(1 - progress, 3))));
       if (progress < 1) frame = requestAnimationFrame(update);
     };
-    trace('animation started', { id: event.id, from: event.source, to: event.target, coins: coins.length });
+    trace(debugEnabled, 'animation started', { id: event.id, from: event.source, to: event.target, coins: coins.length });
     onDisplayMoney(event.fromMoney);
     frame = requestAnimationFrame(update);
     const timeout = window.setTimeout(() => {
-      trace('animation finished', { id: event.id });
+      trace(debugEnabled, 'animation finished', { id: event.id });
       onDisplayMoney(event.toMoney);
       onFinish(event.id);
     }, preset.duration);
     return () => {
-      trace('animation cleanup', { id: event.id });
+      trace(debugEnabled, 'animation cleanup', { id: event.id });
       cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
     };
-  }, [coins.length, event, onDisplayMoney, onFinish, prefersReducedMotion, preset.duration]);
+  }, [coins.length, event, onDisplayMoney, onFinish, prefersReducedMotion, preset.duration, debugEnabled]);
   if (!event || typeof document === 'undefined') return null;
-  trace('portal rendered', { id: event.id, coins: coins.length });
+  trace(debugEnabled, 'portal rendered', { id: event.id, coins: coins.length });
   const particles = Array.from({ length: preset.particleCount }, (_, id) => ({ id, x: event.source.x + between(-55, 55), y: event.source.y + between(-55, 55), delay: between(120, 500) }));
   return createPortal(<div className="coin-reward-layer" data-coin-reward-layer={event.id} aria-hidden="true">
     <div className="coin-reward-source-glow" style={{ left: event.source.x, top: event.source.y }} />
